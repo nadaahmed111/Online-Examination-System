@@ -2,10 +2,17 @@ import os
 import psycopg
 from werkzeug.security import generate_password_hash
 
-password = "TestLogin123!"
+if os.getenv("ALLOW_TEST_ACCOUNTS") != "true":
+    raise RuntimeError("Test account creation is disabled")
 
-if os.environ["DB_NAME"] != "examrush_fresh":
-    raise RuntimeError("Use the local test database only")
+if os.environ["DB_NAME"] not in (
+    "examrush_fresh",
+    "examrush_test"
+):
+    raise RuntimeError("Use a dedicated test database only")
+
+password = os.environ["TEST_ACCOUNT_PASSWORD"]
+
 
 with psycopg.connect(
     host=os.environ["DB_HOST"],
