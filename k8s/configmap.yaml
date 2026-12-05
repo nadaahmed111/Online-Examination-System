@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: examrush-db-config
+  namespace: examrush
+  labels:
+    app.kubernetes.io/name: examrush-db
+    app.kubernetes.io/part-of: examrush
+data:
+  POSTGRES_DB: examrush_db
+  POSTGRES_USER: postgres
