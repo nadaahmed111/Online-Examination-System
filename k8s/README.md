@@ -109,6 +109,14 @@ The policy allows ingress on TCP 5432 from Pods labeled `app.kubernetes.io/name=
 
 Enforcement depends on the networking implementation installed in the cluster. The VM uses `kindest/kindnetd:v20260820-69b56db7`, which ran the built-in network policy controller during verification. Repeat the allowed and denied checks below when changing the network plugin or deploying to another cluster.
 
+## ConfigMap incident during the isolated migration test
+
+On December 5, 2026, a Windows file writer saved rendered Kustomize output with CRLF endings. The namespace rewrite used an end-of-line match. The carriage returns prevented the match, so an apply intended for a disposable namespace updated `examrush-db-init` and created `examrush-app-db-config` in the existing `examrush` namespace.
+
+We restored the original init ConfigMap and removed the new app ConfigMap before retrying. The database Pod stayed ready with zero restarts, the PVC stayed bound, and the data still contained 1,000 students, 5 exams, and 50 questions. No SQL ran during the unintended apply. The isolated migration test passed on retry, before the planned database upgrade.
+
+Git now checks out tracked text files with LF through `.gitattributes`. Generated YAML is outside that rule. For an isolated test, normalize rendered output before rewriting it, for example with `sed 's/\r$//'` on the Ubuntu VM. Before applying, check that the Namespace object name, every resource namespace, and the NetworkPolicy namespace selector all use the disposable namespace. Abort if they still reference `examrush`. Pass the intended context and namespace explicitly to `kubectl apply`. The namespace flag checks namespaced objects, so explicitly checking the cluster-scoped Namespace object is still necessary.
+
 ## Checkpoints verified on the VM
 
 - Minikube `v1.39.0` runs Kubernetes `v1.37.0`; use `minikube kubectl --` because the installed standalone `kubectl` is `v1.35.11`.
