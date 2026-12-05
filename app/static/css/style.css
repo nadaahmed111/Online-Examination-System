@@ -1,0 +1,693 @@
+/* ExamRush Visual Identity */
+
+:root {
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --navy: #0f172a;
+    --background: #f1f5f9;
+    --white: #ffffff;
+    --text: #1e293b;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --success: #16a34a;
+    --danger: #dc2626;
+    --warning: #f59e0b;
+}
+
+/* General Reset */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: var(--background);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+/* Reusable Components */
+
+.btn {
+    display: inline-block;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    text-align: center;
+    transition: background-color 0.2s;
+}
+
+.btn-primary {
+    background-color: var(--primary);
+    color: var(--white);
+}
+
+.btn-primary:hover {
+    background-color: var(--primary-hover);
+}
+
+.card {
+    background-color: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.text-muted {
+    color: var(--text-muted);
+}
+
+/* Dashboard Welcome Section */
+
+.welcome-section {
+    margin-bottom: 25px;
+}
+
+.welcome-section h1 {
+    font-size: 28px;
+    margin-bottom: 5px;
+}
+
+/* Statistics Cards */
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.stat-card p {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+.stat-card h2 {
+    font-size: 32px;
+    color: var(--navy);
+}
+
+/* Section Header */
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.section-header h2 {
+    font-size: 20px;
+}
+
+/* Reusable Data Tables */
+
+.table-container {
+    overflow-x: auto;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.data-table th {
+    background-color: var(--background);
+    color: var(--text-muted);
+    font-size: 13px;
+    padding: 14px;
+}
+
+.data-table td {
+    padding: 16px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+}
+
+.data-table tbody tr:hover {
+    background-color: #f8fafc;
+}
+
+/* Exam Status */
+
+.status-badge {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.status-published {
+    background-color: #dcfce7;
+    color: #166534;
+}
+
+.status-draft {
+    background-color: #fef3c7;
+    color: #92400e;
+}
+
+/* Disabled Buttons */
+
+.btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+/* Responsive Dashboard */
+
+@media (max-width: 1100px) {
+
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 480px) {
+
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .welcome-section h1 {
+        font-size: 22px;
+    }
+
+    .card {
+        padding: 16px;
+    }
+}
+
+
+/* Student Dashboard */
+
+.student-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Available Exams */
+
+.available-exams {
+    margin-top: 25px;
+}
+
+.exam-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.exam-card {
+    display: flex;
+    flex-direction: column;
+    transition: box-shadow 0.2s;
+}
+
+.exam-card:hover {
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+}
+
+.course-code {
+    color: var(--primary);
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.exam-card h3 {
+    font-size: 20px;
+    color: var(--navy);
+    margin-bottom: 15px;
+}
+
+.exam-details {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-bottom: 20px;
+}
+
+.exam-details p {
+    margin-bottom: 8px;
+}
+
+.exam-btn {
+    width: 100%;
+    margin-top: auto;
+}
+
+/* Responsive Student Dashboard */
+
+@media (max-width: 1100px) {
+
+    .exam-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .student-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+
+    .exam-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .student-stats {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Navigation Bar */
+
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #ffffff;
+    padding: 18px 30px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.navbar-left h2 {
+    font-size: 20px;
+    color: #0f172a;
+}
+
+.navbar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.user-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background-color: #dbeafe;
+    color: #2563eb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+}
+
+.user-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.user-info strong {
+    font-size: 14px;
+}
+
+.user-info span {
+    font-size: 12px;
+    color: #64748b;
+}
+
+
+/* Sidebar */
+
+.sidebar {
+    width: 240px;
+    min-height: 100vh;
+    background-color: #0f172a;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    padding: 25px 15px;
+}
+
+/* Website Brand */
+
+.brand {
+    font-size: 28px;
+    font-weight: 700;
+    color: #ffffff;
+    padding: 10px 15px;
+    margin-bottom: 25px;
+}
+
+.brand span {
+    color: #60a5fa;
+}
+
+/* Portal Label */
+
+.sidebar-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #94a3b8;
+    padding: 10px 15px;
+    letter-spacing: 1px;
+}
+
+/* Navigation Links */
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.nav-link {
+    display: block;
+    padding: 13px 15px;
+    color: #cbd5e1;
+    text-decoration: none;
+    border-radius: 8px;
+    font-size: 14px;
+    transition: background-color 0.2s;
+}
+
+.nav-link:hover {
+    background-color: #1e293b;
+    color: #ffffff;
+}
+
+.nav-link.active {
+    background-color: #2563eb;
+    color: #ffffff;
+}
+
+.nav-link.disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
+/* Sidebar Footer */
+
+.sidebar-footer {
+    margin-top: auto;
+    padding-top: 25px;
+    border-top: 1px solid #334155;
+}
+
+/* Dashboard Layout */
+
+.dashboard-layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* Right Side of Dashboard */
+
+.main-area {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Main Dashboard Content */
+
+.main-content {
+    flex: 1;
+    padding: 30px;
+}
+
+/* Responsive Dashboard Layout */
+
+@media (max-width: 768px) {
+
+    .dashboard-layout {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+        min-height: auto;
+    }
+
+    .sidebar-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+
+    .sidebar-footer {
+        margin-top: 20px;
+    }
+
+    .navbar {
+        padding: 15px 20px;
+    }
+
+    .navbar-left h2 {
+        font-size: 16px;
+    }
+
+    .main-content {
+        padding: 20px;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .main-content {
+        padding: 15px;
+    }
+
+    .user-info {
+        display: none;
+    }
+
+    .nav-link {
+        font-size: 12px;
+        padding: 10px;
+    }
+}
+
+/* =========================
+   Login Page
+========================= */
+
+.login-page {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* Left Branding Section */
+
+.login-branding {
+    width: 50%;
+    background-color: #0f172a;
+    color: #ffffff;
+    padding: 60px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.login-branding .brand {
+    font-size: 36px;
+    padding: 0;
+    margin-bottom: 50px;
+}
+
+.login-branding h1 {
+    font-size: 42px;
+    line-height: 1.3;
+    margin-bottom: 20px;
+    color: #ffffff;
+}
+
+.login-branding p {
+    font-size: 17px;
+    line-height: 1.8;
+    color: #cbd5e1;
+    margin-bottom: 30px;
+}
+
+/* Feature List */
+
+.feature-list {
+    list-style: none;
+    padding: 0;
+}
+
+.feature-list li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+    font-size: 16px;
+    color: #e2e8f0;
+}
+
+.feature-list li::before {
+    content: "✓";
+    color: #60a5fa;
+    font-weight: bold;
+}
+
+/* Right Login Section */
+
+.login-section {
+    width: 50%;
+    background-color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+}
+
+.login-container {
+    width: 100%;
+    max-width: 420px;
+}
+
+.login-container h1 {
+    font-size: 32px;
+    color: #0f172a;
+    margin-bottom: 10px;
+}
+
+.login-container > .text-muted {
+    margin-bottom: 35px;
+}
+
+/* Login Form */
+
+.login-container .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 22px;
+}
+
+.login-container label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #334155;
+}
+
+.login-container input {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    background-color: #ffffff;
+    box-sizing: border-box;
+    transition: border-color 0.2s;
+}
+
+.login-container input:focus {
+    outline: 2px solid #bfdbfe;
+    border-color: #2563eb;
+}
+
+.login-btn {
+    width: 100%;
+    padding: 14px;
+    margin-top: 5px;
+    font-size: 16px;
+}
+
+#loginForm > .text-muted {
+    text-align: center;
+    margin-top: 15px;
+    font-size: 13px;
+}
+
+/* Login Footer */
+
+.login-footer {
+    text-align: center;
+    color: #64748b;
+    font-size: 12px;
+    margin-top: 45px;
+}
+
+/* Responsive Login Page */
+
+@media (max-width: 768px) {
+
+    .login-page {
+        flex-direction: column;
+    }
+
+    .login-branding {
+        width: 100%;
+        padding: 35px 25px;
+        box-sizing: border-box;
+    }
+
+    .login-branding .brand {
+        font-size: 28px;
+        margin-bottom: 25px;
+    }
+
+    .login-branding h1 {
+        font-size: 28px;
+    }
+
+    .login-branding p {
+        font-size: 14px;
+    }
+
+    .login-section {
+        width: 100%;
+        padding: 40px 25px;
+        box-sizing: border-box;
+    }
+
+    .login-container h1 {
+        font-size: 26px;
+    }
+}
+
+/* Mobile table responsiveness */
+
+@media (max-width: 768px) {
+
+    .main-area {
+        min-width: 0;
+    }
+
+    .main-content {
+        min-width: 0;
+    }
+
+    .main-content table {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    .main-content table th,
+    .main-content table td {
+        white-space: nowrap;
+    }
+}

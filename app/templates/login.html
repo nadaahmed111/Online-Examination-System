@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Login | ExamRush{% endblock %}
+
+{% block body %}
+
+<div class="login-page">
+
+    <!-- Branding Section -->
+
+    <section class="login-branding">
+
+        <div class="brand">
+            Exam<span>Rush</span>
+        </div>
+
+        <h1>Your gateway to smarter examinations.</h1>
+
+        <p>
+            A modern university examination
+            and results platform.
+        </p>
+
+        <ul class="feature-list">
+            <li>Online examinations</li>
+            <li>Automated grading</li>
+            <li>Performance analytics</li>
+        </ul>
+
+    </section>
+
+    <!-- Login Form Section -->
+
+    <section class="login-section">
+
+        <div class="login-container">
+
+            <h1>Welcome back</h1>
+
+            <p class="text-muted">
+                Sign in to your ExamRush account.
+            </p>
+
+            <form id="loginForm" method="POST">
+
+                <div class="form-group">
+
+                    <label for="email">
+                        Email address
+                    </label>
+
+                    <input type="email"
+                           id="email"
+                           name="email"
+                           placeholder="Enter your email"
+                           autocomplete="username"
+                           required>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="password">
+                        Password
+                    </label>
+
+                    <input type="password"
+                           id="password"
+                           name="password"
+                           placeholder="Enter your password"
+                           autocomplete="current-password"
+                           required>
+
+                </div>
+
+                <button type="submit"
+                        class="btn btn-primary login-btn"
+                        disabled>
+                    Sign In
+                </button>
+
+                <p class="text-muted">
+                    Login integration coming soon.
+                </p>
+
+            </form>
+
+            <p class="login-footer">
+                ExamRush | University Examination Portal
+            </p>
+
+        </div>
+
+    </section>
+
+</div>
+
+{% endblock %}
