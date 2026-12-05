@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: examrush-db-data
+  namespace: examrush
+  labels:
+    app.kubernetes.io/name: examrush-db
+    app.kubernetes.io/part-of: examrush
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  # Omit storageClassName to use the cluster's default provisioner (Minikube
+  # provides one when its storage addon is enabled).

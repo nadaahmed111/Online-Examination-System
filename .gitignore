@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local Kubernetes credentials (never commit real Secret manifests)
+/k8s/secret.yaml
+/k8s/*.secret.yaml

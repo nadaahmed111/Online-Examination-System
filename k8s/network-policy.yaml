@@ -1,0 +1,42 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: examrush-db-isolation
+  namespace: examrush
+  labels:
+    app.kubernetes.io/name: examrush-db
+    app.kubernetes.io/part-of: examrush
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: examrush-db
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Contract for Nada's application Deployment: use this pod label and the
+    # examrush namespace, or coordinate a matching change before deployment.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: examrush
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: examrush-app
+      ports:
+        - protocol: TCP
+          port: 5432
+  # Permit DNS only; add further egress rules only for documented dependencies.
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
