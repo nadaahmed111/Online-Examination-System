@@ -1,0 +1,41 @@
+
+services:
+  db:
+    image: postgres:18
+    container_name: examrush-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: examrush_db
+      POSTGRES_USER: examrush_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - examrush_pgdata:/var/lib/postgresql
+      - ../database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ../database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U examrush_user -d examrush_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: ../app
+      dockerfile: Dockerfile
+    container_name: examrush-app
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: examrush_db
+      DB_USER: examrush_user
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  examrush_pgdata:
+

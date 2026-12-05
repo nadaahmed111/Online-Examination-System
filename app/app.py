@@ -8,12 +8,11 @@ app = Flask(__name__)
 def get_db_connection():
     return psycopg.connect(
         host=os.getenv("DB_HOST", "examrush-db"),
-        port=5432,
-        dbname="examrush_db",
-        user="examrush_user",
+        port=int(os.getenv("DB_PORT", "5432")),
+        dbname=os.getenv("DB_NAME", "examrush_db"),
+        user=os.getenv("DB_USER", "examrush_user"),
         password=os.environ["DB_PASSWORD"]
     )
-
 
 @app.route("/")
 def home():
