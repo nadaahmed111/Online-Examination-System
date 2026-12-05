@@ -1,0 +1,65 @@
+<aside class="sidebar">
+
+    <div class="brand">
+        Exam<span>Rush</span>
+    </div>
+
+    <p class="sidebar-label">
+        {{ role | default("User") | upper }} PORTAL
+    </p>
+
+    <nav class="sidebar-nav">
+
+        {% if role == "instructor" %}
+
+            <a href="/instructor" class="nav-link active">
+                Dashboard
+            </a>
+
+            <span class="nav-link disabled">
+                Create Exam
+            </span>
+
+            <span class="nav-link disabled">
+                Manage Exams
+            </span>
+
+            <span class="nav-link disabled">
+                Student Grades
+            </span>
+
+            <span class="nav-link disabled">
+                Analytics
+            </span>
+
+        {% elif role == "student" %}
+
+            <a href="/student" class="nav-link active">
+                Dashboard
+            </a>
+
+            <span class="nav-link disabled">
+                Available Exams
+            </span>
+
+            <span class="nav-link disabled">
+                My Results
+            </span>
+
+            <span class="nav-link disabled">
+                Exam History
+            </span>
+
+        {% endif %}
+
+    </nav>
+
+    <div class="sidebar-footer">
+
+        <span class="nav-link disabled">
+            Log Out
+        </span>
+
+    </div>
+
+</aside>

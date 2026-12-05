@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block body %}
+
+<div class="dashboard-layout">
+
+    {% include "components/sidebar.html" %}
+
+    <div class="main-area">
+
+        {% include "components/navbar.html" %}
+
+        <main class="main-content">
+
+            {% block content %}
+            {% endblock %}
+
+        </main>
+
+    </div>
+
+</div>
+
+{% endblock %}
