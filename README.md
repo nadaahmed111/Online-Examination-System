@@ -2,11 +2,9 @@
 
 ### An AI-Enhanced, Scalable and Fault-Tolerant University Examination Portal
 
-**Course:** CET322 — Cloud Computing  
+**Course:** CET322 - Cloud Computing  
 **University:** El Sewedy University of Technology  
 **Semester:** Fall 2026  
-**Lab:** B1  
-**Teaching Assistant:** Mahmoud Shaheen
 
 ---
 
