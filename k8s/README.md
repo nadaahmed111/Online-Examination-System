@@ -8,7 +8,7 @@ These resources create a single PostgreSQL 18 primary for the local Kubernetes/M
 - PostgreSQL Service: `examrush-db`, TCP `5432`
 - Database: `examrush_db`
 - Runtime database account: `examrush_user`
-- The application should set `DB_HOST=examrush-db`, `DB_PASSWORD` from Secret key `POSTGRES_APP_PASSWORD`, and continue using its existing database name/user.
+- Use `envFrom.configMapRef.name: examrush-app-db-config` in the app container for `DB_HOST`, `DB_PORT`, `DB_NAME`, and `DB_USER`. Set `DB_PASSWORD` from key `POSTGRES_APP_PASSWORD` in `examrush-db-secret`. The current Flask prototype reads `DB_HOST` and `DB_PASSWORD` and uses fixed defaults for the port, database name, and username.
 - The StatefulSet bootstrap account is `postgres`; its password is Secret key `POSTGRES_PASSWORD`. It is for administration only and must not be given to the application.
 - The NetworkPolicy expects Nada's application Pods to use label `app.kubernetes.io/name: examrush-app` in this namespace. Coordinate that label before deployment.
 
@@ -38,7 +38,7 @@ For a shared or production cluster, use the team's approved external Secret mana
 
 ## Apply and inspect
 
-From the repository root, Kustomize generates the init ConfigMap directly from `database/k8s-init/00-create-app-role.sql`, `database/schema.sql`, `database/seed.sql` and `database/k8s-init/zz-grant-app-role.sql`. This avoids a second copy of the schema and seed data. The filenames keep role creation before schema creation and table grants after seeding.
+From the repository root, Kustomize generates the init ConfigMap from `database/k8s-init/00-create-app-role.sql`, `database/schema.sql`, `database/seed.sql`, and `database/k8s-init/zz-grant-app-role.sql`. A new volume gets the shared schema and normal seed in that order. Normal initialization contains no synthetic data.
 
 ```bash
 minikube kubectl -- apply -k .
@@ -49,6 +49,49 @@ minikube kubectl -- -n examrush get statefulset,pods,service,pvc,networkpolicy
 PostgreSQL 18 stores its cluster at `/var/lib/postgresql/18/docker`; the PVC is mounted at `/var/lib/postgresql`, matching the official image layout. The init SQL files are processed in lexical order on first initialization of an empty volume only. The `examrush_user` runtime role gets `SELECT` on only the three tables read by the current prototype. Schema owners and administrators must use the separate bootstrap account. Extend the app role through reviewed migrations as application needs grow.
 
 The Secret must exist before the StatefulSet can become ready. The real Secret and the placeholder example are deliberately excluded from the Kustomize resource list. The example must never be copied unchanged into a live Secret.
+
+## Load the optional synthetic dataset
+
+Run this from the repository root after the test database is ready and on the updated schema. Use the Kubernetes context for the dedicated test deployment. VM, Compose, Kubernetes, and hybrid deployments can use the same `database/test_seed.sql` fixture. Its credentials are placeholders and cannot be used to log in.
+
+```bash
+minikube kubectl -- -n examrush exec -i examrush-db-0 -- \
+  psql -X -v ON_ERROR_STOP=1 -U postgres -d examrush_db < database/test_seed.sql
+```
+
+A fresh database with the fixture contains 1 instructor, 1,000 students, 5 draft exams, and 50 questions. Use fresh test data for comparable performance measurements across deployments.
+
+## Upgrade an existing Phase I volume
+
+The PostgreSQL entrypoint runs initialization scripts when the data directory is empty. Applying a ConfigMap or recreating the Pod leaves the existing schema on the PVC. Use Haneen’s [database development guide](../docs/database_development.md) to identify the source schema and which migrations remain.
+
+1. Pause application writes during the upgrade. Record key row counts and representative records. Back up the database outside the PVC, restrict access to the dump, and verify it by restoring it into a disposable database.
+
+   ```bash
+   umask 077
+   backup=$(mktemp /var/tmp/examrush-before-upgrade.XXXXXX)
+   minikube kubectl -- -n examrush exec examrush-db-0 -- \
+     pg_dump -U postgres -Fc examrush_db > "$backup"
+   ```
+
+2. For the original Phase I schema, run `001` followed by `002`. Each file manages its own transaction. If `001` succeeds and `002` fails, resolve the error and resume at `002`. A database initialized with the updated `schema.sql` already includes both changes.
+
+   ```bash
+   minikube kubectl -- -n examrush exec -i examrush-db-0 -- \
+     psql -X -v ON_ERROR_STOP=1 -U postgres -d examrush_db \
+     < database/migrations/001_extend_schema.sql &&
+   minikube kubectl -- -n examrush exec -i examrush-db-0 -- \
+     psql -X -v ON_ERROR_STOP=1 -U postgres -d examrush_db \
+     < database/migrations/002_update_exam_indexes.sql
+   ```
+
+3. Compare the recorded rows and counts, check that `instructors` and `exam_attempts` exist, and verify the prototype can still connect through the Service before resuming application writes. Keep the PVC throughout the upgrade.
+
+## Permissions and authentication handoff
+
+The prototype only needs to read `students`, `exams`, and `questions`. Keep the runtime account separate from the schema owner. Before releasing backend features that write data, agree with Haneen on the table operations and sequence permissions required for account provisioning, exam authoring, attempts, submissions, answers, and grading. Put those grants in a reviewed SQL change. The backend must enforce ownership, grade privacy, password hashing, and session controls, and keep password hashes and answer keys out of student-facing responses.
+
+Use the same `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` contract across deployment models. Set `DB_HOST` to the actual database endpoint for each environment. VM and Compose should also use a separate administrator for schema updates and a restricted runtime role. Coordinate database network access and TLS for hybrid deployment with Toumas.
 
 ## Connectivity and persistence checks
 
@@ -66,7 +109,15 @@ The policy allows ingress on TCP 5432 from Pods labeled `app.kubernetes.io/name=
 
 Enforcement depends on the networking implementation installed in the cluster. The VM uses `kindest/kindnetd:v20260820-69b56db7`, which ran the built-in network policy controller during verification. Repeat the allowed and denied checks below when changing the network plugin or deploying to another cluster.
 
-## Checkpoint verified on the VM
+## ConfigMap incident during the isolated migration test
+
+On December 5, 2026, a Windows file writer saved rendered Kustomize output with CRLF endings. The namespace rewrite used an end-of-line match. The carriage returns prevented the match, so an apply intended for a disposable namespace updated `examrush-db-init` and created `examrush-app-db-config` in the existing `examrush` namespace.
+
+We restored the original init ConfigMap and removed the new app ConfigMap before retrying. The database Pod stayed ready with zero restarts, the PVC stayed bound, and the data still contained 1,000 students, 5 exams, and 50 questions. No SQL ran during the unintended apply. The isolated migration test passed on retry, before the planned database upgrade.
+
+Git now checks out tracked text files with LF through `.gitattributes`. Generated YAML is outside that rule. For an isolated test, normalize rendered output before rewriting it, for example with `sed 's/\r$//'` on the Ubuntu VM. Before applying, check that the Namespace object name, every resource namespace, and the NetworkPolicy namespace selector all use the disposable namespace. Abort if they still reference `examrush`. Pass the intended context and namespace explicitly to `kubectl apply`. The namespace flag checks namespaced objects, so explicitly checking the cluster-scoped Namespace object is still necessary.
+
+## Checkpoints verified on the VM
 
 - Minikube `v1.39.0` runs Kubernetes `v1.37.0`; use `minikube kubectl --` because the installed standalone `kubectl` is `v1.35.11`.
 - The `standard` storage class provisioned the 5 Gi PVC; the PostgreSQL StatefulSet reached `1/1 Ready`.
@@ -74,3 +125,6 @@ Enforcement depends on the networking implementation installed in the cluster. T
 - The database Pod was deleted and recreated without deleting its PVC. The same app-role connection returned the same counts.
 - The app-labeled test Pod in `examrush` reached PostgreSQL through the Service on TCP 5432. A Pod without that label in the same namespace and a Pod with the same app label in another namespace both timed out.
 - The database Pod resolved a Kubernetes Service name and opened a TCP connection to CoreDNS on port 53. Its connection to a temporary TCP listener on port 18080 timed out while a control Pod reached the same listener.
+- A disposable deployment initialized with the updated schema and zero synthetic rows. Loading `test_seed.sql` twice yielded one instructor, 1,000 students, 5 exams, and 50 questions after both runs.
+- A disposable Phase I backup restored and migrated successfully. A sample submission and answer survived both migrations and Pod recreation on the same PVC.
+- On the existing VM deployment, a backup restore and migration rehearsal passed before the two migrations were applied to the existing database. The counts remained at 1,000 students, 5 exams, and 50 questions on the same PVC. An app-labeled Job used the ConfigMap and Secret to connect through the Service as `examrush_user`.
