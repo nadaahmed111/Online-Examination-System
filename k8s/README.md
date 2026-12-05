@@ -1,6 +1,6 @@
 # Kubernetes PostgreSQL
 
-These resources create a single PostgreSQL 18 primary for the local Kubernetes/Minikube deployment. The database is reachable only through the `ClusterIP` Service `examrush-db` in namespace `examrush`.
+These resources create a single PostgreSQL 18 primary for the local Kubernetes/Minikube deployment. Applications connect through the internal `ClusterIP` Service `examrush-db` in namespace `examrush`.
 
 ## Contract for application integration
 
@@ -62,7 +62,9 @@ To verify storage, record a synthetic row count, delete only the PostgreSQL Pod 
 
 ## NetworkPolicy notes
 
-The policy admits ingress only from the agreed app Pod label on port 5432 and permits PostgreSQL egress only to CoreDNS over UDP/TCP 53. Kubernetes NetworkPolicy resources are effective only when the cluster CNI enforces them. Minikube's default kindnet CNI does not enforce NetworkPolicy; use a policy-aware CNI and run a negative connectivity check from an unauthorized Pod before marking this control verified. Add narrowly scoped egress only when a documented backup, monitoring or replication dependency is introduced.
+The policy allows ingress on TCP 5432 from Pods labeled `app.kubernetes.io/name=examrush-app` in the `examrush` namespace. It allows database egress to CoreDNS on UDP and TCP 53. Restrict who can create or relabel Pods in the namespace, since the policy uses labels to identify clients.
+
+Enforcement depends on the networking implementation installed in the cluster. The VM uses `kindest/kindnetd:v20260820-69b56db7`, which ran the built-in network policy controller during verification. Repeat the allowed and denied checks below when changing the network plugin or deploying to another cluster.
 
 ## Checkpoint verified on the VM
 
@@ -70,4 +72,5 @@ The policy admits ingress only from the agreed app Pod label on port 5432 and pe
 - The `standard` storage class provisioned the 5 Gi PVC; the PostgreSQL StatefulSet reached `1/1 Ready`.
 - A temporary app-labeled Pod connected through `examrush-db` using the non-superuser runtime role. It read 1,000 students, 5 exams and 50 questions.
 - The database Pod was deleted and recreated without deleting its PVC. The same app-role connection returned the same counts.
-- The NetworkPolicy object is installed, but Minikube's default kindnet does not enforce it. Pod-level isolation remains unverified until a policy-aware CNI is used.
+- The app-labeled test Pod in `examrush` reached PostgreSQL through the Service on TCP 5432. A Pod without that label in the same namespace and a Pod with the same app label in another namespace both timed out.
+- The database Pod resolved a Kubernetes Service name and opened a TCP connection to CoreDNS on port 53. Its connection to a temporary TCP listener on port 18080 timed out while a control Pod reached the same listener.
