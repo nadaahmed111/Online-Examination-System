@@ -10,8 +10,6 @@ resources:
   - k8s/db-statefulset.yaml
   - k8s/network-policy.yaml
 
-# Initialization stays sourced from canonical SQL files without duplicating
-# the schema and seed data in a hand-maintained Kubernetes manifest.
 generatorOptions:
   disableNameSuffixHash: true
 
@@ -19,6 +17,6 @@ configMapGenerator:
   - name: examrush-db-init
     files:
       - database/k8s-init/00-create-app-role.sql
-      - database/schema.sql
-      - database/seed.sql
+      - 10-schema.sql=database/schema.sql
+      - 20-seed.sql=database/seed.sql
       - database/k8s-init/zz-grant-app-role.sql

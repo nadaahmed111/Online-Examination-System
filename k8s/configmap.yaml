@@ -9,3 +9,16 @@ metadata:
 data:
   POSTGRES_DB: examrush_db
   POSTGRES_USER: postgres
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: examrush-app-db-config
+  namespace: examrush
+  labels:
+    app.kubernetes.io/part-of: examrush
+data:
+  DB_HOST: examrush-db
+  DB_PORT: "5432"
+  DB_NAME: examrush_db
+  DB_USER: examrush_user
