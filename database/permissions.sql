@@ -19,6 +19,9 @@ GRANT INSERT, UPDATE ON
     exams,
     questions
 TO examrush_app;
+-- Allow draft question deletion (Stage 3)
+-- Ownership and draft restrictions are enforced by the backend
+GRANT DELETE ON questions TO examrush_app;
 
 -- Exam attempts
 GRANT INSERT, UPDATE ON
