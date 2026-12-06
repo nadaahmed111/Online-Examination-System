@@ -84,3 +84,59 @@ The examrush_app permission role must exist before applying the script.
 - Refine column-level permissions alongside exam creation and automatic grading development.
 
 All reported tests were performed locally. No shared Kubernetes database permissions were modified.
+
+## Final Local Verification - December 6, 2026
+
+Testing environment:
+
+- Application container: examrush-backend-final
+- Application port: 8082
+- Database: examrush_fresh
+- Database user: examrush_backend
+- Database host: examrush-db-test
+
+| Test | Result |
+|---|---|
+| Application and database connection | PASS - HTTP 200 |
+| Password hash verification | PASS |
+| Student 1 login | PASS - HTTP 200 |
+| Student 2 login | PASS - HTTP 200 |
+| Instructor 1 login | PASS - HTTP 200 |
+| Instructor 2 login | PASS - HTTP 200 |
+| Unauthenticated access | PASS - HTTP 401 |
+| Student accessing instructor endpoints | PASS - HTTP 403 |
+| Instructor accessing student endpoints | PASS - HTTP 403 |
+| Student results isolation | PASS |
+| Instructor exams and results isolation | PASS |
+| Student logout | PASS |
+| Instructor logout | PASS |
+| Access after logout | PASS - HTTP 401 |
+| Restricted table permissions | PASS |
+| Required sequence permissions | PASS |
+| Administrative privileges | Denied as expected |
+| Schema creation privileges | Denied as expected |
+
+## Deployment Configuration Review
+
+The original database environment variables from Omar's
+configuration have been preserved in app.py.
+
+The following items require team coordination:
+
+- Provide SECRET_KEY consistently across application replicas.
+- Configure COOKIE_SECURE according to HTTP or HTTPS usage.
+- Separate the application database user from the database administrator.
+- Agree on the final restricted database role name.
+- Support optional synthetic data initialization.
+- Review CSRF protection and session security.
+- Verify authentication across shared deployment environments.
+
+The local restricted user is examrush_backend, while
+permissions.sql currently targets examrush_app.
+The final role name must be coordinated before shared deployment.
+
+Exam creation, exam submission and automatic grading
+will be implemented and tested in the next development stage.
+
+No shared deployment configurations were modified during
+this verification.
