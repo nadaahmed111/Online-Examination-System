@@ -46,7 +46,7 @@ minikube kubectl -- -n examrush rollout status statefulset/examrush-db --timeout
 minikube kubectl -- -n examrush get statefulset,pods,service,pvc,networkpolicy
 ```
 
-PostgreSQL 18 stores its cluster at `/var/lib/postgresql/18/docker`; the PVC is mounted at `/var/lib/postgresql`, matching the official image layout. The init SQL files are processed in lexical order on first initialization of an empty volume only. The `examrush_user` runtime role gets `SELECT` on only the three tables read by the current prototype. Schema owners and administrators must use the separate bootstrap account. Extend the app role through reviewed migrations as application needs grow.
+PostgreSQL 18 stores its cluster at `/var/lib/postgresql/18/docker`. The PVC is mounted at `/var/lib/postgresql`, matching the official image layout. PostgreSQL runs the init SQL files in lexical order the first time it initializes an empty volume. The existing runtime login `examrush_user` receives column-level reads for the prototype counts, authentication, and results. Use the separate bootstrap account for schema administration.
 
 The Secret must exist before the StatefulSet can become ready. The real Secret and the placeholder example are deliberately excluded from the Kustomize resource list. The example must never be copied unchanged into a live Secret.
 
@@ -89,7 +89,19 @@ The PostgreSQL entrypoint runs initialization scripts when the data directory is
 
 ## Permissions and authentication handoff
 
-The prototype only needs to read `students`, `exams`, and `questions`. Keep the runtime account separate from the schema owner. Before releasing backend features that write data, agree with Haneen on the table operations and sequence permissions required for account provisioning, exam authoring, attempts, submissions, answers, and grading. Put those grants in a reviewed SQL change. The backend must enforce ownership, grade privacy, password hashing, and session controls, and keep password hashes and answer keys out of student-facing responses.
+The runtime login reads only the columns needed by the implemented authentication and results routes and the original count queries. It has no read access to question answer keys, no application table writes, and no sequence grants. Provision test accounts separately using Haneen’s test-only workflow.
+
+On an existing volume with the updated Stage 1 schema, run the same grant file that a fresh deployment uses. It removes the prototype’s table-wide reads and applies the narrower set in one transaction.
+
+```bash
+minikube kubectl -- -n examrush exec -i examrush-db-0 -- \
+  psql -X -v ON_ERROR_STOP=1 -U postgres -d examrush_db \
+  < database/k8s-init/zz-grant-app-role.sql
+```
+
+For the authenticated app deployment, supply a shared `SECRET_KEY` across replicas from an application Secret. Keep `COOKIE_SECURE=true` on HTTPS. For an HTTP-only local demo, use `COOKIE_SECURE=false` so the browser can retain the session cookie.
+
+Review Haneen’s proposed write grants alongside the implementation of exam creation, submissions, and grading. Add the required table, column, and sequence privileges in a reviewed SQL change as each route is delivered. The backend must enforce ownership and keep password hashes and answer keys out of student-facing responses.
 
 Use the same `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` contract across deployment models. Set `DB_HOST` to the actual database endpoint for each environment. VM and Compose should also use a separate administrator for schema updates and a restricted runtime role. Coordinate database network access and TLS for hybrid deployment with Toumas.
 
