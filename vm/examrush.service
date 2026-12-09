@@ -1,0 +1,16 @@
+[Unit]
+Description=ExamRush Gunicorn application
+After=network.target postgresql.service
+
+[Service]
+User=examrush
+Group=examrush
+WorkingDirectory=/opt/examrush/app
+EnvironmentFile=/etc/examrush/app.env
+ExecStart=/opt/examrush/.venv/bin/gunicorn --bind 127.0.0.1:8000 --workers 2 --access-logfile - app:app
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
