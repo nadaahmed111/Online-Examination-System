@@ -221,4 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
-docker/.env
+# Local Kubernetes credentials (never commit real Secret manifests)
+/k8s/secret.yaml
+/k8s/*.secret.yaml
+
+# Local deployment credentials
+/docker/.env
+/vm/app.env

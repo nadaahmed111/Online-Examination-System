@@ -1,0 +1,2 @@
+# Keep tracked text files in LF format on every platform. Git detects binary files.
+* text=auto eol=lf

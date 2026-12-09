@@ -1,0 +1,145 @@
+{% extends "dashboard_layout.html" %}
+
+{% block title %}
+Instructor Dashboard | ExamRush
+{% endblock %}
+
+{% set role = "instructor" %}
+{% set page_title = "Instructor Dashboard" %}
+{% set username = username | default("Instructor") %}
+
+{% block content %}
+
+<!-- Welcome Section -->
+
+<section class="welcome-section">
+
+    <h1>Welcome back, {{ username }}!</h1>
+
+    <p class="text-muted">
+        Manage your examinations and monitor
+        student performance.
+    </p>
+
+</section>
+
+<!-- Statistics Cards -->
+
+<section class="stats-grid">
+
+    <div class="card stat-card">
+        <p>Total Exams</p>
+        <h2>{{ total_exams | default(5) }}</h2>
+    </div>
+
+    <div class="card stat-card">
+        <p>Published Exams</p>
+        <h2>{{ published_exams | default(3) }}</h2>
+    </div>
+
+    <div class="card stat-card">
+        <p>Total Students</p>
+        <h2>{{ total_students | default(1000) }}</h2>
+    </div>
+
+    <div class="card stat-card">
+        <p>Submissions</p>
+        <h2>{{ total_submissions | default(120) }}</h2>
+    </div>
+
+</section>
+
+<!-- Recent Exams -->
+
+<section class="card">
+
+    <div class="section-header">
+
+        <h2>Recent Exams</h2>
+
+        <button class="btn btn-primary"
+                type="button"
+                disabled>
+            + Create Exam
+        </button>
+
+    </div>
+
+    <!-- Temporary Sample Data -->
+
+    {% set sample_exams = [
+        {
+            "title": "Cloud Computing",
+            "duration": 60,
+            "questions": 20,
+            "status": "Published"
+        },
+        {
+            "title": "Machine Learning",
+            "duration": 45,
+            "questions": 15,
+            "status": "Published"
+        },
+        {
+            "title": "Cyber Security",
+            "duration": 30,
+            "questions": 15,
+            "status": "Draft"
+        }
+    ] %}
+
+    <div class="table-container">
+
+        <table class="data-table">
+
+            <thead>
+                <tr>
+                    <th>Exam Name</th>
+                    <th>Duration</th>
+                    <th>Questions</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for exam in recent_exams | default(sample_exams) %}
+
+                <tr>
+                    <td>{{ exam.title }}</td>
+                    <td>{{ exam.duration }} min</td>
+                    <td>{{ exam.questions }}</td>
+
+                    <td>
+                        <span class="status-badge
+                            {% if exam.status == 'Published' %}
+                                status-published
+                            {% else %}
+                                status-draft
+                            {% endif %}">
+
+                            {{ exam.status }}
+
+                        </span>
+                    </td>
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="4">
+                        No exams available.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+{% endblock %}

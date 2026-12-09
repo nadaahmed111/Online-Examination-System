@@ -1,0 +1,122 @@
+{% extends "dashboard_layout.html" %}
+
+{% block title %}
+Student Dashboard | ExamRush
+{% endblock %}
+
+{% set role = "student" %}
+{% set page_title = "Student Dashboard" %}
+{% set username = username | default("Student") %}
+
+{% block content %}
+
+<!-- Welcome Section -->
+
+<section class="welcome-section">
+
+    <h1>Welcome back, {{ username }}!</h1>
+
+    <p class="text-muted">
+        Access your examinations and track
+        your academic performance.
+    </p>
+
+</section>
+
+<!-- Statistics Cards -->
+
+<section class="stats-grid student-stats">
+
+    <div class="card stat-card">
+        <p>Available Exams</p>
+        <h2>{{ available_count | default(3) }}</h2>
+    </div>
+
+    <div class="card stat-card">
+        <p>Completed Exams</p>
+        <h2>{{ completed_count | default(2) }}</h2>
+    </div>
+
+    <div class="card stat-card">
+        <p>Average Grade</p>
+        <h2>{{ average_grade | default(85) }}%</h2>
+    </div>
+
+</section>
+
+<!-- Available Exams Section -->
+
+<section class="available-exams">
+
+    <div class="section-header">
+        <h2>Available Exams</h2>
+    </div>
+
+    <!-- Temporary Sample Data -->
+
+    {% set sample_exams = [
+        {
+            "title": "Cloud Computing",
+            "course_code": "CET322",
+            "duration": 60,
+            "questions": 20
+        },
+        {
+            "title": "Machine Learning",
+            "course_code": "CET351",
+            "duration": 45,
+            "questions": 15
+        },
+        {
+            "title": "Cyber Security",
+            "course_code": "CET231",
+            "duration": 30,
+            "questions": 15
+        }
+    ] %}
+
+    <div class="exam-grid">
+
+        {% for exam in available_exams | default(sample_exams) %}
+
+        <article class="card exam-card">
+
+            <p class="course-code">
+                {{ exam.course_code }}
+            </p>
+
+            <h3>{{ exam.title }}</h3>
+
+            <div class="exam-details">
+
+                <p>
+                    Duration: {{ exam.duration }} minutes
+                </p>
+
+                <p>
+                    Questions: {{ exam.questions }}
+                </p>
+
+            </div>
+
+            <button class="btn btn-primary exam-btn"
+                    type="button"
+                    disabled>
+                Start Exam
+            </button>
+
+        </article>
+
+        {% else %}
+
+        <p class="text-muted">
+            No examinations are currently available.
+        </p>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+{% endblock %}

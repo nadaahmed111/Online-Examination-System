@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: examrush-db
+  namespace: examrush
+  labels:
+    app.kubernetes.io/name: examrush-db
+    app.kubernetes.io/part-of: examrush
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: examrush-db
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+      protocol: TCP
