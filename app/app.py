@@ -4,7 +4,7 @@ from functools import wraps
 import psycopg
 import os
 from psycopg.errors import UniqueViolation
-
+from flask_wtf.csrf import CSRFProtect, generate_csrf, CSRFError
 
 app = Flask(__name__)
 app.config.update(
@@ -13,6 +13,24 @@ app.config.update(
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.getenv("COOKIE_SECURE", "true").lower() == "true"
 )
+csrf = CSRFProtect(app)
+
+
+@app.errorhandler(CSRFError)
+def handle_csrf_error(error):
+    return jsonify({
+        "error": "CSRF validation failed",
+        "reason": error.description
+    }), 400
+
+
+@app.route("/csrf-token", methods=["GET"])
+def get_csrf_token():
+    response = jsonify({
+        "csrf_token": generate_csrf()
+    })
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 def get_db_connection():

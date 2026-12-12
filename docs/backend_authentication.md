@@ -140,3 +140,88 @@ will be implemented and tested in the next development stage.
 
 No shared deployment configurations were modified during
 this verification.
+## Security Update - December 12, 2026
+
+### CSRF Protection
+
+CSRF protection was implemented using Flask-WTF to protect state-changing requests.
+
+- Global CSRF protection using CSRFProtect.
+- GET /csrf-token endpoint for token generation.
+- JSON error responses for failed CSRF validation.
+- Cache-Control: no-store for token responses.
+- Token refresh after successful login.
+- Protection for POST, PUT, PATCH and DELETE requests.
+
+### Local Security Testing
+
+Testing environment:
+
+- Application container: examrush-backend-secure
+- Application port: 8086
+- Database: examrush_fresh
+- Database user: examrush_user
+- Database host: examrush-db-test
+
+| Test | Result |
+|---|---|
+| Missing CSRF token | PASS - HTTP 400 |
+| Invalid CSRF token | PASS - HTTP 400 |
+| Instructor login with valid token | PASS |
+| Student login with valid token | PASS |
+| Exam creation without token | Rejected |
+| Exam creation with valid token | PASS |
+| Question creation | PASS |
+| Exam publishing | PASS |
+| Student exam start | PASS |
+| Submission without token | Rejected |
+| Submission with valid token | PASS |
+| Automatic grading | PASS |
+| Answer storage | PASS |
+| Logout without token | Rejected |
+| Logout with valid token | PASS |
+| Access after logout | PASS - HTTP 401 |
+
+### Updated Local Database Permissions
+
+The following table-level permissions were verified locally:
+
+| Table | Permissions |
+|---|---|
+| students | SELECT |
+| instructors | SELECT |
+| exams | SELECT, INSERT, UPDATE |
+| questions | SELECT, INSERT, UPDATE, DELETE |
+| exam_attempts | SELECT, INSERT, UPDATE |
+| submissions | SELECT, INSERT |
+| answers | SELECT, INSERT |
+
+Question deletion is restricted by backend authorization and draft exam validation.
+
+The application database user has no superuser, database creation, role creation or public schema creation privileges.
+
+Required sequence usage was verified. Instructor sequence usage is not granted.
+
+These results describe the current local runtime permissions and supersede the earlier proposed permissions for local testing. Final shared grants require coordination with Moaz.
+
+### Frontend Integration Requirements
+
+- Retrieve a CSRF token before login.
+- Include the token in the X-CSRFToken header for state-changing API requests.
+- Preserve session cookies.
+- Retrieve a fresh token after successful login.
+- Include CSRF protection in logout requests.
+- Handle HTTP 400, 401 and 403 responses.
+
+### Remaining Security Tasks
+
+- Review final database grants with Moaz.
+- Review column-level permissions.
+- Integrate CSRF protection with Khadija's frontend.
+- Verify authentication and security across deployed replicas.
+- Test HTTPS cookie configuration.
+- Rescan the final application image and dependencies.
+
+All tests reported above were performed locally. Shared Kubernetes security verification is still pending.
+
+Temporary CSRF test records were removed successfully. The original dataset counts were preserved: 1,000 students, 5 exams and 50 questions.
