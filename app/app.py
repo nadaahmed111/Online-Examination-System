@@ -712,3 +712,491 @@ def exam_submissions(exam_id):
         }
         for r in results
     ]), 200
+# Stage 4 - Student examination functionality
+
+@app.route("/student/exams", methods=["GET"])
+@role_required("student")
+def student_exams():
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+
+            cur.execute("""
+                SELECT e.exam_id,
+                       e.title,
+                       e.description,
+                       e.duration_minutes,
+                       i.instructor_name
+                FROM exams e
+                JOIN instructors i
+                    ON e.instructor_id = i.instructor_id
+                WHERE e.status = 'published'
+                AND e.is_published = TRUE
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM submissions s
+                    WHERE s.exam_id = e.exam_id
+                    AND s.student_id = %s
+                )
+                ORDER BY e.exam_id
+            """, (session["user_id"],))
+
+            exams = cur.fetchall()
+
+    return jsonify([
+        {
+            "exam_id": e[0],
+            "title": e[1],
+            "description": e[2],
+            "duration_minutes": e[3],
+            "instructor_name": e[4]
+        }
+        for e in exams
+    ]), 200
+@app.route("/student/exams/<int:exam_id>/start",
+           methods=["POST"])
+@role_required("student")
+def start_exam(exam_id):
+
+    student_id = session["user_id"]
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+
+            cur.execute("""
+                SELECT duration_minutes
+                FROM exams
+                WHERE exam_id = %s
+                AND status = 'published'
+                AND is_published = TRUE
+                FOR UPDATE
+            """, (exam_id,))
+
+            exam = cur.fetchone()
+
+            if not exam:
+                return jsonify({
+                    "error": "Exam is not available"
+                }), 404
+
+            cur.execute("""
+                SELECT 1 FROM submissions
+                WHERE student_id = %s
+                AND exam_id = %s
+            """, (student_id, exam_id))
+
+            if cur.fetchone():
+                return jsonify({
+                    "error": "Exam already submitted"
+                }), 409
+
+            cur.execute("""
+                SELECT attempt_id, started_at,
+                       expires_at, status,
+                       expires_at <= clock_timestamp()
+                FROM exam_attempts
+                WHERE student_id = %s
+                AND exam_id = %s
+                FOR UPDATE
+            """, (student_id, exam_id))
+
+            attempt = cur.fetchone()
+
+            if attempt:
+
+                if attempt[3] != "in_progress":
+                    return jsonify({
+                        "error": "Attempt already ended"
+                    }), 409
+
+                if attempt[4]:
+                    cur.execute("""
+                        UPDATE exam_attempts
+                        SET status = 'expired'
+                        WHERE attempt_id = %s
+                    """, (attempt[0],))
+
+                    return jsonify({
+                        "error": "Exam time expired"
+                    }), 409
+
+                return jsonify({
+                    "message": "Resume existing attempt",
+                    "attempt_id": attempt[0],
+                    "started_at": attempt[1].isoformat(),
+                    "expires_at": attempt[2].isoformat()
+                }), 200
+
+            cur.execute("""
+                INSERT INTO exam_attempts
+                (student_id, exam_id, started_at,
+                 expires_at, status)
+                VALUES (
+                    %s, %s,
+                    statement_timestamp(),
+                    statement_timestamp()
+                    + (%s * INTERVAL '1 minute'),
+                    'in_progress'
+                )
+                RETURNING attempt_id,
+                          started_at, expires_at
+            """, (student_id, exam_id, exam[0]))
+
+            attempt = cur.fetchone()
+
+    return jsonify({
+        "message": "Exam started successfully",
+        "attempt_id": attempt[0],
+        "started_at": attempt[1].isoformat(),
+        "expires_at": attempt[2].isoformat()
+    }), 201
+@app.route("/student/exams/<int:exam_id>/questions",
+           methods=["GET"])
+@role_required("student")
+def student_exam_questions(exam_id):
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+
+            cur.execute("""
+                SELECT a.attempt_id,
+                       a.expires_at,
+                       a.status,
+                       a.expires_at <= clock_timestamp()
+                FROM exam_attempts a
+                JOIN exams e ON a.exam_id = e.exam_id
+                WHERE a.student_id = %s
+                AND a.exam_id = %s
+                AND e.status = 'published'
+                AND e.is_published = TRUE
+                FOR UPDATE OF a
+            """, (session["user_id"], exam_id))
+
+            attempt = cur.fetchone()
+
+            if not attempt:
+                return jsonify({
+                    "error": "Start an available exam first"
+                }), 403
+
+            if attempt[2] != "in_progress":
+                return jsonify({
+                    "error": "Attempt is not active"
+                }), 409
+
+            if attempt[3]:
+                cur.execute("""
+                    UPDATE exam_attempts
+                    SET status = 'expired'
+                    WHERE attempt_id = %s
+                """, (attempt[0],))
+
+                return jsonify({
+                    "error": "Exam time expired"
+                }), 409
+
+            cur.execute("""
+                SELECT question_id,
+                       question_text,
+                       option_a,
+                       option_b,
+                       option_c,
+                       option_d
+                FROM questions
+                WHERE exam_id = %s
+                ORDER BY question_id
+            """, (exam_id,))
+
+            questions = cur.fetchall()
+
+    return jsonify({
+        "exam_id": exam_id,
+        "attempt_id": attempt[0],
+        "expires_at": attempt[1].isoformat(),
+        "questions": [
+            {
+                "question_id": q[0],
+                "question_text": q[1],
+                "option_a": q[2],
+                "option_b": q[3],
+                "option_c": q[4],
+                "option_d": q[5]
+            }
+            for q in questions
+        ]
+    }), 200
+@app.route("/student/exams/<int:exam_id>/submit",
+           methods=["POST"])
+@role_required("student")
+def submit_exam(exam_id):
+
+    student_id = session["user_id"]
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid request"}), 400
+
+    answers = data.get("answers")
+
+    if not isinstance(answers, dict):
+        return jsonify({"error": "Invalid answers"}), 400
+
+    submitted_answers = {}
+
+    for question_id, answer in answers.items():
+
+        if not question_id.isdigit():
+            return jsonify({
+                "error": "Invalid question ID"
+            }), 400
+
+        if not isinstance(answer, str):
+            return jsonify({
+                "error": "Invalid answer"
+            }), 400
+
+        answer = answer.strip().upper()
+
+        if answer not in ("A", "B", "C", "D"):
+            return jsonify({
+                "error": "Invalid answer option"
+            }), 400
+
+        qid = int(question_id)
+
+        if qid in submitted_answers:
+            return jsonify({
+                "error": "Duplicate question ID"
+            }), 400
+
+        submitted_answers[qid] = answer
+
+    try:
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+
+                # Lock exam before locking attempt
+                cur.execute("""
+                    SELECT status, is_published
+                    FROM exams
+                    WHERE exam_id = %s
+                    FOR UPDATE
+                """, (exam_id,))
+
+                exam = cur.fetchone()
+
+                if not exam:
+                    return jsonify({
+                        "error": "Exam not found"
+                    }), 404
+
+                # Check examination attempt
+                cur.execute("""
+                    SELECT attempt_id, status,
+                           expires_at <= clock_timestamp()
+                    FROM exam_attempts
+                    WHERE student_id = %s
+                    AND exam_id = %s
+                    FOR UPDATE
+                """, (student_id, exam_id))
+
+                attempt = cur.fetchone()
+
+                if not attempt:
+                    return jsonify({
+                        "error": "Start the exam first"
+                    }), 403
+
+                attempt_id = attempt[0]
+
+                if attempt[1] != "in_progress":
+                    return jsonify({
+                        "error": "Attempt already ended"
+                    }), 409
+
+                if attempt[2]:
+                    cur.execute("""
+                        UPDATE exam_attempts
+                        SET status = 'expired'
+                        WHERE attempt_id = %s
+                    """, (attempt_id,))
+
+                    return jsonify({
+                        "error": "Exam time expired"
+                    }), 409
+
+                if exam[0] != "published" or not exam[1]:
+                    return jsonify({
+                        "error": "Exam is closed"
+                    }), 409
+
+                # Prevent duplicate submissions
+                cur.execute("""
+                    SELECT 1
+                    FROM submissions
+                    WHERE student_id = %s
+                    AND exam_id = %s
+                """, (student_id, exam_id))
+
+                if cur.fetchone():
+                    return jsonify({
+                        "error": "Exam already submitted"
+                    }), 409
+
+                # Retrieve correct answers internally
+                cur.execute("""
+                    SELECT question_id, correct_answer
+                    FROM questions
+                    WHERE exam_id = %s
+                """, (exam_id,))
+
+                correct_answers = dict(cur.fetchall())
+
+                total_questions = len(correct_answers)
+
+                if total_questions == 0:
+                    return jsonify({
+                        "error": "Exam has no questions"
+                    }), 409
+
+                # Validate question ownership
+                if not set(submitted_answers).issubset(
+                    correct_answers
+                ):
+                    return jsonify({
+                        "error": "Invalid exam questions"
+                    }), 400
+
+                # Automatic grading
+                score = sum(
+                    submitted_answers.get(qid) == correct
+                    for qid, correct in correct_answers.items()
+                )
+
+                # Recheck deadline before accepting submission
+                cur.execute("""
+                    SELECT expires_at <= clock_timestamp()
+                    FROM exam_attempts
+                    WHERE attempt_id = %s
+                """, (attempt_id,))
+
+                if cur.fetchone()[0]:
+                    cur.execute("""
+                        UPDATE exam_attempts
+                        SET status = 'expired'
+                        WHERE attempt_id = %s
+                    """, (attempt_id,))
+
+                    return jsonify({
+                        "error": "Exam time expired"
+                    }), 409
+
+                # Save submission
+                cur.execute("""
+                    INSERT INTO submissions
+                    (student_id, exam_id, score,
+                     total_questions, attempt_id)
+                    VALUES (%s, %s, %s, %s, %s)
+                    RETURNING submission_id
+                """, (
+                    student_id,
+                    exam_id,
+                    score,
+                    total_questions,
+                    attempt_id
+                ))
+
+                submission_id = cur.fetchone()[0]
+
+                # Save individual answers
+                for question_id, answer in submitted_answers.items():
+
+                    cur.execute("""
+                        INSERT INTO answers
+                        (submission_id, question_id,
+                         selected_answer, exam_id)
+                        VALUES (%s, %s, %s, %s)
+                    """, (
+                        submission_id,
+                        question_id,
+                        answer,
+                        exam_id
+                    ))
+
+                # Complete the attempt
+                cur.execute("""
+                    UPDATE exam_attempts
+                    SET status = 'submitted'
+                    WHERE attempt_id = %s
+                """, (attempt_id,))
+
+    except UniqueViolation:
+        return jsonify({
+            "error": "Duplicate submission or answer"
+        }), 409
+
+    except psycopg.Error:
+        app.logger.exception("Exam submission failed")
+
+        return jsonify({
+            "error": "Unable to submit exam"
+        }), 500
+
+    return jsonify({
+        "message": "Exam submitted successfully",
+        "submission_id": submission_id,
+        "score": score,
+        "total_questions": total_questions,
+        "percentage": round(
+            score / total_questions * 100, 2
+        )
+    }), 201
+@app.route("/student/history", methods=["GET"])
+@role_required("student")
+def student_history():
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+
+            cur.execute("""
+                SELECT e.exam_id,
+                       e.title,
+                       a.attempt_id,
+                       a.started_at,
+                       a.expires_at,
+                       CASE
+                           WHEN a.status = 'in_progress'
+                           AND a.expires_at <= clock_timestamp()
+                           THEN 'expired'
+                           ELSE a.status
+                       END,
+                       s.score,
+                       s.total_questions,
+                       s.submitted_at
+                FROM exam_attempts a
+                JOIN exams e
+                    ON a.exam_id = e.exam_id
+                LEFT JOIN submissions s
+                    ON s.attempt_id = a.attempt_id
+                WHERE a.student_id = %s
+                ORDER BY a.started_at DESC
+            """, (session["user_id"],))
+
+            history = cur.fetchall()
+
+    return jsonify([
+        {
+            "exam_id": h[0],
+            "title": h[1],
+            "attempt_id": h[2],
+            "started_at": h[3].isoformat(),
+            "expires_at": h[4].isoformat(),
+            "status": h[5],
+            "score": h[6],
+            "total_questions": h[7],
+            "submitted_at": (
+                h[8].isoformat() if h[8] else None
+            )
+        }
+        for h in history
+    ]), 200
