@@ -1200,3 +1200,361 @@ def student_history():
         }
         for h in history
     ]), 200
+@app.route(
+    "/instructor/exams/<int:exam_id>/submissions/<int:submission_id>",
+    methods=["GET"]
+)
+@role_required("instructor")
+def individual_submission(exam_id, submission_id):
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+
+            cur.execute("""
+                SELECT s.submission_id,
+                       s.student_id,
+                       st.student_name,
+                       e.title,
+                       s.score,
+                       s.total_questions,
+                       s.submitted_at
+                FROM submissions s
+                JOIN students st
+                    ON s.student_id = st.student_id
+                JOIN exams e
+                    ON s.exam_id = e.exam_id
+                WHERE s.submission_id = %s
+                AND s.exam_id = %s
+                AND e.instructor_id = %s
+            """, (
+                submission_id,
+                exam_id,
+                session["user_id"]
+            ))
+
+            result = cur.fetchone()
+
+            if not result:
+                return jsonify({
+                    "error": "Submission not found"
+                }), 404
+
+            cur.execute("""
+                SELECT q.question_id,
+                       q.question_text,
+                       q.option_a,
+                       q.option_b,
+                       q.option_c,
+                       q.option_d,
+                       a.selected_answer,
+                       q.correct_answer,
+                       q.topic,
+                       q.explanation
+                FROM questions q
+                LEFT JOIN answers a
+                    ON q.question_id = a.question_id
+                    AND a.exam_id = q.exam_id
+                    AND a.submission_id = %s
+                WHERE q.exam_id = %s
+                ORDER BY q.question_id
+            """, (submission_id, exam_id))
+
+            answers = cur.fetchall()
+
+    return jsonify({
+        "submission_id": result[0],
+        "student_id": result[1],
+        "student_name": result[2],
+        "exam": result[3],
+        "score": result[4],
+        "total_questions": result[5],
+        "percentage": round(
+            result[4] / result[5] * 100, 2
+        ),
+        "submitted_at": (
+            result[6].isoformat() if result[6] else None
+        ),
+        "answers": [
+            {
+                "question_id": a[0],
+                "question_text": a[1],
+                "option_a": a[2],
+                "option_b": a[3],
+                "option_c": a[4],
+                "option_d": a[5],
+                "selected_answer": a[6],
+                "correct_answer": a[7],
+                "is_correct": (
+                    a[6] is not None and a[6] == a[7]
+                ),
+                "topic": a[8],
+                "explanation": a[9]
+            }
+            for a in answers
+        ]
+    }), 200
+@app.route(
+    "/instructor/exams/<int:exam_id>/analytics",
+    methods=["GET"]
+)
+@role_required("instructor")
+def exam_analytics(exam_id):
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+
+            cur.execute("""
+                SELECT title
+                FROM exams
+                WHERE exam_id = %s
+                AND instructor_id = %s
+            """, (exam_id, session["user_id"]))
+
+            exam = cur.fetchone()
+
+            if not exam:
+                return jsonify({
+                    "error": "Exam not found"
+                }), 404
+
+            cur.execute("""
+                SELECT COUNT(*),
+                       AVG(score * 100.0 / total_questions),
+                       MAX(score * 100.0 / total_questions),
+                       MIN(score * 100.0 / total_questions),
+                       COUNT(*) FILTER (
+                           WHERE score * 100.0 /
+                           total_questions >= 50
+                       ),
+                       COUNT(*) FILTER (
+                           WHERE score * 100.0 /
+                           total_questions < 50
+                       )
+                FROM submissions
+                WHERE exam_id = %s
+            """, (exam_id,))
+
+            stats = cur.fetchone()
+
+    total = stats[0]
+    passed = stats[4]
+    failed = stats[5]
+
+    return jsonify({
+        "exam_id": exam_id,
+        "exam_title": exam[0],
+        "total_submissions": total,
+        "average_grade": (
+            round(float(stats[1]), 2) if total else None
+        ),
+        "highest_grade": (
+            round(float(stats[2]), 2) if total else None
+        ),
+        "lowest_grade": (
+            round(float(stats[3]), 2) if total else None
+        ),
+        "passing_grade": 50,
+        "passed_students": passed,
+        "failed_students": failed,
+        "pass_rate": (
+            round(passed / total * 100, 2)
+            if total else None
+        )
+    }), 200
+@app.route(
+    "/instructor/exams/<int:exam_id>/performance",
+    methods=["GET"]
+)
+@role_required("instructor")
+def exam_performance(exam_id):
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+
+            cur.execute("""
+                SELECT title
+                FROM exams
+                WHERE exam_id = %s
+                AND instructor_id = %s
+            """, (exam_id, session["user_id"]))
+
+            exam = cur.fetchone()
+
+            if not exam:
+                return jsonify({
+                    "error": "Exam not found"
+                }), 404
+
+            cur.execute("""
+                SELECT q.question_id,
+                       q.question_text,
+                       q.topic,
+                       q.difficulty,
+                       COUNT(a.answer_id),
+                       COUNT(a.answer_id) FILTER (
+                           WHERE a.selected_answer =
+                                 q.correct_answer
+                       )
+                FROM questions q
+                LEFT JOIN answers a
+                    ON q.question_id = a.question_id
+                    AND q.exam_id = a.exam_id
+                WHERE q.exam_id = %s
+                GROUP BY q.question_id,
+                         q.question_text,
+                         q.topic,
+                         q.difficulty
+                ORDER BY q.question_id
+            """, (exam_id,))
+
+            rows = cur.fetchall()
+
+    questions = []
+    topics = {}
+
+    for row in rows:
+
+        total = row[4]
+        correct = row[5]
+        incorrect = total - correct
+        topic = row[2] or "Uncategorized"
+
+        questions.append({
+            "question_id": row[0],
+            "question_text": row[1],
+            "topic": topic,
+            "difficulty": row[3],
+            "total_answers": total,
+            "correct_answers": correct,
+            "incorrect_answers": incorrect,
+            "accuracy": (
+                round(correct / total * 100, 2)
+                if total else None
+            )
+        })
+
+        if topic not in topics:
+            topics[topic] = {
+                "total_answers": 0,
+                "correct_answers": 0,
+                "question_count": 0
+            }
+
+        topics[topic]["total_answers"] += total
+        topics[topic]["correct_answers"] += correct
+        topics[topic]["question_count"] += 1
+
+    topic_performance = []
+
+    for topic, stats in topics.items():
+
+        total = stats["total_answers"]
+        correct = stats["correct_answers"]
+
+        topic_performance.append({
+            "topic": topic,
+            "question_count": stats["question_count"],
+            "total_answers": total,
+            "correct_answers": correct,
+            "incorrect_answers": total - correct,
+            "accuracy": (
+                round(correct / total * 100, 2)
+                if total else None
+            )
+        })
+
+    return jsonify({
+        "exam_id": exam_id,
+        "exam_title": exam[0],
+        "question_performance": questions,
+        "topic_performance": topic_performance
+    }), 200
+@app.route(
+    "/instructor/exams/<int:exam_id>/export",
+    methods=["GET"]
+)
+@role_required("instructor")
+def export_grades(exam_id):
+
+    import csv
+    import io
+    from flask import Response
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+
+            cur.execute("""
+                SELECT title
+                FROM exams
+                WHERE exam_id = %s
+                AND instructor_id = %s
+            """, (exam_id, session["user_id"]))
+
+            exam = cur.fetchone()
+
+            if not exam:
+                return jsonify({
+                    "error": "Exam not found"
+                }), 404
+
+            cur.execute("""
+                SELECT s.student_id,
+                       st.student_name,
+                       s.score,
+                       s.total_questions,
+                       s.submitted_at
+                FROM submissions s
+                JOIN students st
+                    ON s.student_id = st.student_id
+                WHERE s.exam_id = %s
+                ORDER BY s.student_id
+            """, (exam_id,))
+
+            results = cur.fetchall()
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+
+    writer.writerow([
+        "Student ID",
+        "Student Name",
+        "Score",
+        "Total Questions",
+        "Percentage",
+        "Result",
+        "Submitted At"
+    ])
+
+    def safe_cell(value):
+        value = str(value)
+        if value.lstrip().startswith(
+            ("=", "+", "-", "@")
+        ) or value.startswith(("\t", "\r", "\n")):
+            return "'" + value
+        return value
+
+    for row in results:
+
+        percentage = round(
+            row[2] / row[3] * 100, 2
+        )
+
+        writer.writerow([
+            safe_cell(row[0]),
+            safe_cell(row[1]),
+            row[2],
+            row[3],
+            percentage,
+            "Pass" if percentage >= 50 else "Fail",
+            row[4].isoformat() if row[4] else ""
+        ])
+
+    return Response(
+        "\ufeff" + output.getvalue(),
+        content_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition":
+                f"attachment; filename=exam_{exam_id}_grades.csv",
+            "Cache-Control": "no-store"
+        }
+    )
