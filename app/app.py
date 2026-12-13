@@ -1,4 +1,4 @@
-from flask import Flask, jsonify, request, session
+from flask import Flask, jsonify, request, session, render_template, redirect, url_for, abort
 from werkzeug.security import generate_password_hash, check_password_hash
 from functools import wraps
 import psycopg
@@ -1575,4 +1575,57 @@ def export_grades(exam_id):
                 f"attachment; filename=exam_{exam_id}_grades.csv",
             "Cache-Control": "no-store"
         }
+    )
+
+
+
+# ========================================
+# ExamRush Frontend Rendering Routes
+# ========================================
+
+@app.route("/portal/login")
+def portal_login():
+
+    if "user_id" in session:
+
+        if session.get("role") == "instructor":
+            return redirect(url_for("portal_instructor"))
+
+        if session.get("role") == "student":
+            return redirect(url_for("portal_student"))
+
+    return render_template("login.html")
+
+
+@app.route("/portal/instructor")
+def portal_instructor():
+
+    if "user_id" not in session:
+        return redirect(url_for("portal_login"))
+
+    if session.get("role") != "instructor":
+        abort(403)
+
+    return render_template(
+        "instructor/dashboard.html",
+        username=session["username"],
+        role=session["role"],
+        page_title="Instructor Dashboard"
+    )
+
+
+@app.route("/portal/student")
+def portal_student():
+
+    if "user_id" not in session:
+        return redirect(url_for("portal_login"))
+
+    if session.get("role") != "student":
+        abort(403)
+
+    return render_template(
+        "student/dashboard.html",
+        username=session["username"],
+        role=session["role"],
+        page_title="Student Dashboard"
     )

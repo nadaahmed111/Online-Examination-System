@@ -241,3 +241,114 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
 });
+
+
+
+
+// ========================================
+// Instructor Dashboard
+// ========================================
+
+async function loadInstructorDashboard() {
+
+    const tableBody =
+        document.getElementById("recentExamsBody");
+
+    if (!tableBody) return;
+
+    const message =
+        document.getElementById("dashboardMessage");
+
+    try {
+
+        const [exams, results] = await Promise.all([
+            api("/instructor/exams"),
+            api("/instructor/results")
+        ]);
+
+        document.getElementById("totalExams")
+            .textContent = exams.length;
+
+        document.getElementById("publishedExams")
+            .textContent = exams.filter(
+                exam => exam.status.toLowerCase() === "published"
+            ).length;
+
+        const uniqueStudents = new Set(
+            results.map(result => result.student_id)
+        );
+
+        document.getElementById("totalStudents")
+            .textContent = uniqueStudents.size;
+
+        document.getElementById("totalSubmissions")
+            .textContent = results.length;
+
+        tableBody.replaceChildren();
+
+        if (exams.length === 0) {
+
+            const row = tableBody.insertRow();
+            const cell = row.insertCell();
+
+            cell.colSpan = 3;
+            cell.textContent = "No exams available.";
+
+        } else {
+
+            exams.slice(0, 5).forEach(exam => {
+
+                const row = tableBody.insertRow();
+
+                row.insertCell().textContent =
+                    exam.title;
+
+                row.insertCell().textContent =
+                    `${exam.duration_minutes} min`;
+
+                const statusCell = row.insertCell();
+
+                const badge =
+                    document.createElement("span");
+
+                const status =
+                    exam.status.toLowerCase();
+
+                badge.classList.add("status-badge");
+
+                if (status === "published") {
+                    badge.classList.add("status-published");
+                } else if (status === "draft") {
+                    badge.classList.add("status-draft");
+                }
+
+                badge.textContent =
+                    status.charAt(0).toUpperCase() +
+                    status.slice(1);
+
+                statusCell.appendChild(badge);
+
+            });
+
+        }
+
+        message.textContent = "";
+
+    } catch (error) {
+
+        if (error.status === 401) {
+            window.location.href = "/portal/login";
+            return;
+        }
+
+        message.textContent =
+            "Unable to load dashboard: " + error.message;
+
+    }
+
+}
+
+document.addEventListener(
+    "DOMContentLoaded",
+    loadInstructorDashboard
+);
