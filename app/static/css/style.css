@@ -910,3 +910,110 @@ button {
     }
 
 }
+
+
+/* ========================================
+   Student Examination Interface
+   ======================================== */
+
+[hidden] {
+    display: none !important;
+}
+
+#available-exams,
+#studentExamPanel,
+#studentResultPanel,
+#student-results,
+#exam-history {
+    margin-bottom: 24px;
+}
+
+.student-question-card {
+    border: 1px solid #dce1e7;
+    border-radius: 10px;
+    padding: 20px;
+    margin: 24px 0;
+    min-width: 0;
+}
+
+.student-question-card legend {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.6;
+    padding: 0 8px;
+}
+
+.student-answer-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 15px;
+    margin: 10px 0;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.student-answer-option:hover {
+    background-color: rgba(59, 130, 246, 0.08);
+}
+
+.student-answer-option:has(input:checked) {
+    border-color: #2563eb;
+    background-color: rgba(59, 130, 246, 0.12);
+}
+
+.student-answer-option input[type="radio"] {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+    accent-color: #2563eb;
+}
+
+#examCountdown {
+    font-size: 24px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #2563eb;
+}
+
+#examCountdown.timer-warning {
+    color: #dc2626;
+}
+
+#studentExamMessage {
+    color: #dc2626;
+    margin: 12px 0;
+}
+
+#submitExamButton {
+    margin-top: 15px;
+}
+
+#studentResultMessage {
+    margin: 16px 0;
+}
+
+#studentDashboardMessage {
+    margin: 12px 0;
+}
+
+#studentHistoryBody td {
+    text-transform: none;
+}
+
+@media (max-width: 768px) {
+
+    .student-question-card {
+        padding: 12px;
+    }
+
+    .student-answer-option {
+        padding: 10px;
+    }
+
+    #examCountdown {
+        font-size: 20px;
+    }
+}
