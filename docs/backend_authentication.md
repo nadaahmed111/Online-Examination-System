@@ -1,0 +1,227 @@
+# Stage 2 – Backend Authentication and Database Permissions
+
+## Implemented Features
+
+- Student and instructor login.
+- Logout and session management.
+- Secure password hashing.
+- Role-based access control.
+- Instructor exam and results ownership.
+- Student results ownership.
+- Configurable database connection.
+
+## Environment Variables
+
+| Variable | Purpose |
+|---|---|
+| DB_HOST | Database hostname |
+| DB_PORT | Database port |
+| DB_NAME | Database name |
+| DB_USER | Database username |
+| DB_PASSWORD | Database password |
+| SECRET_KEY | Flask session signing key |
+| COOKIE_SECURE | Secure cookie configuration |
+
+SECRET_KEY must be provided before application startup and shared consistently across application replicas. COOKIE_SECURE should be true in HTTPS environments.
+
+## Test Accounts
+
+Test account setup script:
+
+`database/scripts/setup_test_accounts.py`
+
+Requirements:
+
+- Initialize a dedicated test database.
+- Load test_seed.sql.
+- Set ALLOW_TEST_ACCOUNTS=true.
+- Set TEST_ACCOUNT_PASSWORD.
+- Provide database credentials with account provisioning permissions.
+
+Available test accounts:
+
+- student1@test.invalid
+- student2@test.invalid
+- instructor1@test.invalid
+- instructor2@test.invalid
+
+## Proposed Database Permissions
+
+Permissions are defined in `database/permissions.sql`.
+
+| Table | Permissions |
+|---|---|
+| students | SELECT |
+| instructors | SELECT |
+| exams | SELECT, INSERT, UPDATE |
+| questions | SELECT, INSERT, UPDATE |
+| exam_attempts | SELECT, INSERT, UPDATE |
+| submissions | SELECT, INSERT |
+| answers | SELECT, INSERT |
+
+Required sequence usage is granted. DELETE and administrative permissions are not granted.
+
+The examrush_app permission role must exist before applying the script.
+
+## Local Testing Results
+
+- Database connection: Passed.
+- Student and instructor login: Passed.
+- Invalid password rejection: Passed.
+- Logout: Passed.
+- Role-based access control: Passed.
+- Results ownership: Passed.
+- Restricted database connection: Passed.
+- SELECT and UPDATE operations: Passed.
+- Attempt and submission INSERT operations: Passed.
+- Unauthorized administrative operations: Denied.
+
+## Remaining Integration Tasks
+
+- Confirm final database permissions with Moaz.
+- Align environment variables with Omar.
+- Verify shared deployment with Nada and Moaz.
+- Refine column-level permissions alongside exam creation and automatic grading development.
+
+All reported tests were performed locally. No shared Kubernetes database permissions were modified.
+
+## Final Local Verification - December 6, 2026
+
+Testing environment:
+
+- Application container: examrush-backend-final
+- Application port: 8082
+- Database: examrush_fresh
+- Database user: examrush_backend
+- Database host: examrush-db-test
+
+| Test | Result |
+|---|---|
+| Application and database connection | PASS - HTTP 200 |
+| Password hash verification | PASS |
+| Student 1 login | PASS - HTTP 200 |
+| Student 2 login | PASS - HTTP 200 |
+| Instructor 1 login | PASS - HTTP 200 |
+| Instructor 2 login | PASS - HTTP 200 |
+| Unauthenticated access | PASS - HTTP 401 |
+| Student accessing instructor endpoints | PASS - HTTP 403 |
+| Instructor accessing student endpoints | PASS - HTTP 403 |
+| Student results isolation | PASS |
+| Instructor exams and results isolation | PASS |
+| Student logout | PASS |
+| Instructor logout | PASS |
+| Access after logout | PASS - HTTP 401 |
+| Restricted table permissions | PASS |
+| Required sequence permissions | PASS |
+| Administrative privileges | Denied as expected |
+| Schema creation privileges | Denied as expected |
+
+## Deployment Configuration Review
+
+The original database environment variables from Omar's
+configuration have been preserved in app.py.
+
+The following items require team coordination:
+
+- Provide SECRET_KEY consistently across application replicas.
+- Configure COOKIE_SECURE according to HTTP or HTTPS usage.
+- Separate the application database user from the database administrator.
+- Agree on the final restricted database role name.
+- Support optional synthetic data initialization.
+- Review CSRF protection and session security.
+- Verify authentication across shared deployment environments.
+
+The local restricted user is examrush_backend, while
+permissions.sql currently targets examrush_app.
+The final role name must be coordinated before shared deployment.
+
+Exam creation, exam submission and automatic grading
+will be implemented and tested in the next development stage.
+
+No shared deployment configurations were modified during
+this verification.
+## Security Update - December 12, 2026
+
+### CSRF Protection
+
+CSRF protection was implemented using Flask-WTF to protect state-changing requests.
+
+- Global CSRF protection using CSRFProtect.
+- GET /csrf-token endpoint for token generation.
+- JSON error responses for failed CSRF validation.
+- Cache-Control: no-store for token responses.
+- Token refresh after successful login.
+- Protection for POST, PUT, PATCH and DELETE requests.
+
+### Local Security Testing
+
+Testing environment:
+
+- Application container: examrush-backend-secure
+- Application port: 8086
+- Database: examrush_fresh
+- Database user: examrush_user
+- Database host: examrush-db-test
+
+| Test | Result |
+|---|---|
+| Missing CSRF token | PASS - HTTP 400 |
+| Invalid CSRF token | PASS - HTTP 400 |
+| Instructor login with valid token | PASS |
+| Student login with valid token | PASS |
+| Exam creation without token | Rejected |
+| Exam creation with valid token | PASS |
+| Question creation | PASS |
+| Exam publishing | PASS |
+| Student exam start | PASS |
+| Submission without token | Rejected |
+| Submission with valid token | PASS |
+| Automatic grading | PASS |
+| Answer storage | PASS |
+| Logout without token | Rejected |
+| Logout with valid token | PASS |
+| Access after logout | PASS - HTTP 401 |
+
+### Updated Local Database Permissions
+
+The following table-level permissions were verified locally:
+
+| Table | Permissions |
+|---|---|
+| students | SELECT |
+| instructors | SELECT |
+| exams | SELECT, INSERT, UPDATE |
+| questions | SELECT, INSERT, UPDATE, DELETE |
+| exam_attempts | SELECT, INSERT, UPDATE |
+| submissions | SELECT, INSERT |
+| answers | SELECT, INSERT |
+
+Question deletion is restricted by backend authorization and draft exam validation.
+
+The application database user has no superuser, database creation, role creation or public schema creation privileges.
+
+Required sequence usage was verified. Instructor sequence usage is not granted.
+
+These results describe the current local runtime permissions and supersede the earlier proposed permissions for local testing. Final shared grants require coordination with Moaz.
+
+### Frontend Integration Requirements
+
+- Retrieve a CSRF token before login.
+- Include the token in the X-CSRFToken header for state-changing API requests.
+- Preserve session cookies.
+- Retrieve a fresh token after successful login.
+- Include CSRF protection in logout requests.
+- Handle HTTP 400, 401 and 403 responses.
+
+### Remaining Security Tasks
+
+- Review final database grants with Moaz.
+- Review column-level permissions.
+- Integrate CSRF protection with Khadija's frontend.
+- Verify authentication and security across deployed replicas.
+- Test HTTPS cookie configuration.
+- Rescan the final application image and dependencies.
+
+All tests reported above were performed locally. Shared Kubernetes security verification is still pending.
+
+Temporary CSRF test records were removed successfully. The original dataset counts were preserved: 1,000 students, 5 exams and 50 questions.

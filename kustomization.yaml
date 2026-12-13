@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: examrush
+
+resources:
+  - k8s/namespace.yaml
+  - k8s/configmap.yaml
+  - k8s/pvc.yaml
+  - k8s/db-service.yaml
+  - k8s/db-statefulset.yaml
+  - k8s/network-policy.yaml
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+configMapGenerator:
+  - name: examrush-db-init
+    files:
+      - database/k8s-init/00-create-app-role.sql
+      - 10-schema.sql=database/schema.sql
+      - 20-seed.sql=database/seed.sql
+      - database/k8s-init/zz-grant-app-role.sql
