@@ -12,7 +12,8 @@
 
         {% if role == "instructor" %}
 
-            <a href="/instructor" class="nav-link active">
+            <a href="/portal/instructor"
+               class="nav-link active">
                 Dashboard
             </a>
 
@@ -34,7 +35,8 @@
 
         {% elif role == "student" %}
 
-            <a href="/student" class="nav-link active">
+            <a href="/portal/student"
+               class="nav-link active">
                 Dashboard
             </a>
 
@@ -56,9 +58,16 @@
 
     <div class="sidebar-footer">
 
-        <span class="nav-link disabled">
+        <button type="button"
+                id="logoutButton"
+                class="nav-link">
             Log Out
-        </span>
+        </button>
+
+        <p id="logoutMessage"
+           role="alert"
+           hidden>
+        </p>
 
     </div>
 

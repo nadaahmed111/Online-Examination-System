@@ -691,3 +691,43 @@ button {
         white-space: nowrap;
     }
 }
+
+
+
+/* Logout button */
+
+#logoutButton {
+    width: 100%;
+    background: transparent;
+    border: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+#logoutButton:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#logoutMessage {
+    color: #ef4444;
+    font-size: 13px;
+    padding: 8px;
+}
+
+/* Login role selection */
+
+#role {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    background: white;
+    font: inherit;
+}
+
+#loginMessage {
+    font-size: 14px;
+    margin-top: 12px;
+}
