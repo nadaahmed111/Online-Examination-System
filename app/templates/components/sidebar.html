@@ -17,19 +17,24 @@
                 Dashboard
             </a>
 
-            <span class="nav-link disabled">
+            <a href="#createExamSection"
+               class="nav-link"
+               onclick="event.preventDefault(); document.getElementById('createExamButton').click();">
                 Create Exam
-            </span>
+            </a>
 
-            <span class="nav-link disabled">
+            <a href="#recentExamsBody"
+               class="nav-link">
                 Manage Exams
-            </span>
+            </a>
 
-            <span class="nav-link disabled">
+            <span class="nav-link disabled"
+                  aria-disabled="true">
                 Student Grades
             </span>
 
-            <span class="nav-link disabled">
+            <span class="nav-link disabled"
+                  aria-disabled="true">
                 Analytics
             </span>
 
@@ -40,17 +45,20 @@
                 Dashboard
             </a>
 
-            <span class="nav-link disabled">
+            <a href="#available-exams"
+               class="nav-link">
                 Available Exams
-            </span>
+            </a>
 
-            <span class="nav-link disabled">
+            <a href="#student-results"
+               class="nav-link">
                 My Results
-            </span>
+            </a>
 
-            <span class="nav-link disabled">
+            <a href="#exam-history"
+               class="nav-link">
                 Exam History
-            </span>
+            </a>
 
         {% endif %}
 
