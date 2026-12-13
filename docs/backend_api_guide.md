@@ -196,10 +196,91 @@ Handled errors generally return `{ "error": "..." }`. CSRF errors also include `
 
 ## 7. Integration notes and known gaps
 
-- 23 method/path combinations are implemented in the reviewed backend.
-- No instructor GET endpoint to retrieve draft questions or full exam details; the frontend can retain newly created question data temporarily, but editing existing drafts after reload needs a backend addition if required.
-- No exam metadata update/delete, current-session profile, registration, answer autosave or student answer-review endpoint is present in the reviewed routes.
+- 26 method/path combinations are implemented in the reviewed backend.
+- Instructor exam details, existing questions and current-session profile endpoints are now implemented.
+- Exam metadata update/delete, registration, answer autosave and student answer-review endpoints are not currently implemented.
 - GET /student/exams can include exams with expired attempts but no submission; handle the start endpoint's 409 response.
 - Coordinate final frontend routes, same-origin deployment, environment configuration and shared testing with the team. Examples use illustrative IDs and are not additional test results.
 - Backend environment variables: SECRET_KEY and DB_PASSWORD required; DB_HOST defaults to examrush-db, DB_PORT to 5432, DB_NAME to examrush_db, DB_USER to examrush_user, COOKIE_SECURE to true. These are backend-only settings, not frontend configuration.
 - Local backend verification does not establish production or frontend integration readiness.
+
+## Additional Frontend Endpoints
+
+Added on December 13, 2026.
+
+### GET /profile
+
+Returns the currently authenticated user's profile.
+
+Access: Authenticated students and instructors.
+
+Response (200):
+```json
+{
+  "username": "Test Instructor",
+  "role": "instructor"
+}
+```
+
+Returns 401 if the user is not authenticated.
+Use this endpoint after refreshing the website.
+
+### GET /instructor/exams/{exam_id}
+
+Returns full exam details.
+
+Access: Exam owner only.
+
+Response (200):
+```json
+{
+  "exam_id": 1,
+  "title": "Cloud Computing",
+  "description": "Fundamentals of cloud computing and virtualization",
+  "duration_minutes": 30,
+  "status": "draft",
+  "is_published": false,
+  "question_count": 10
+}
+```
+
+### GET /instructor/exams/{exam_id}/questions
+
+Returns existing exam questions for instructor management.
+
+Access: Exam owner only.
+
+Response (200):
+```json
+[
+  {
+    "question_id": 10,
+    "question_text": "What is the purpose of persistent storage?",
+    "option_a": "Increase CPU speed",
+    "option_b": "Retain data after service restarts",
+    "option_c": "Delete temporary files",
+    "option_d": "Reduce network traffic",
+    "correct_answer": "B",
+    "topic": null,
+    "difficulty": null,
+    "explanation": null
+  }
+]
+```
+
+Returns an empty array if the exam has no questions.
+
+Questions can be retrieved in any exam status.
+Editing and deletion remain restricted to eligible draft exams.
+
+### Security and Integration Notes
+
+- All three endpoints use GET.
+- No CSRF token is required for these GET requests.
+- Include the authenticated session cookie.
+- 401: User is not authenticated.
+- 403: Incorrect user role for instructor endpoints.
+- 404: Exam does not exist or belongs to another instructor.
+- Optional question fields may be null.
+
+All three endpoints passed local functional and access-control testing.

@@ -142,6 +142,18 @@ def logout():
     return jsonify({"message": "Logout successful"})
 
 # Instructor access
+@app.route("/profile", methods=["GET"])
+def get_profile():
+    if "user_id" not in session:
+        return jsonify({"error": "Login required"}), 401
+
+    response = jsonify({
+        "username": session["username"],
+        "role": session["role"]
+    })
+
+    response.headers["Cache-Control"] = "no-store"
+    return response, 200
 
 @app.route("/instructor/exams")
 @role_required("instructor")
@@ -167,7 +179,97 @@ def instructor_exams():
         for e in exams
     ])
 
+@app.route("/instructor/exams/<int:exam_id>", methods=["GET"])
+@role_required("instructor")
+def instructor_exam_details(exam_id):
 
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT e.exam_id,
+                       e.title,
+                       e.description,
+                       e.duration_minutes,
+                       e.status,
+                       e.is_published,
+                       (SELECT COUNT(*)
+                        FROM questions q
+                        WHERE q.exam_id = e.exam_id)
+                FROM exams e
+                WHERE e.exam_id = %s
+                AND e.instructor_id = %s
+            """, (exam_id, session["user_id"]))
+
+            exam = cur.fetchone()
+
+    if not exam:
+        return jsonify({"error": "Exam not found"}), 404
+
+    return jsonify({
+        "exam_id": exam[0],
+        "title": exam[1],
+        "description": exam[2],
+        "duration_minutes": exam[3],
+        "status": exam[4],
+        "is_published": exam[5],
+        "question_count": exam[6]
+    }), 200
+
+@app.route("/instructor/exams/<int:exam_id>/questions",
+           methods=["GET"])
+@role_required("instructor")
+def instructor_exam_questions(exam_id):
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+
+            cur.execute("""
+                SELECT status
+                FROM exams
+                WHERE exam_id = %s
+                AND instructor_id = %s
+            """, (exam_id, session["user_id"]))
+
+            exam = cur.fetchone()
+
+            if not exam:
+                return jsonify({
+                    "error": "Exam not found"
+                }), 404
+
+            cur.execute("""
+                SELECT question_id,
+                       question_text,
+                       option_a,
+                       option_b,
+                       option_c,
+                       option_d,
+                       correct_answer,
+                       topic,
+                       difficulty,
+                       explanation
+                FROM questions
+                WHERE exam_id = %s
+                ORDER BY question_id
+            """, (exam_id,))
+
+            questions = cur.fetchall()
+
+    return jsonify([
+        {
+            "question_id": q[0],
+            "question_text": q[1],
+            "option_a": q[2],
+            "option_b": q[3],
+            "option_c": q[4],
+            "option_d": q[5],
+            "correct_answer": q[6],
+            "topic": q[7],
+            "difficulty": q[8],
+            "explanation": q[9]
+        }
+        for q in questions
+    ]), 200
 @app.route("/instructor/results")
 @role_required("instructor")
 def instructor_results():
