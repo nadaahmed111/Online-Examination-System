@@ -241,4 +241,220 @@ Instructor Dashboard | ExamRush
 
 </section>
 
+<!-- ======================================
+     Instructor Student Grades
+     ====================================== -->
+
+<section class="card" id="instructor-grades">
+
+    <div class="section-header">
+        <h2>Student Grades</h2>
+
+        <button type="button"
+                id="exportGradesButton"
+                class="btn btn-primary"
+                disabled>
+            Export CSV
+        </button>
+    </div>
+
+    <div class="management-form">
+
+        <label for="gradesExamSelect">
+            Select Exam
+        </label>
+
+        <select id="gradesExamSelect">
+            <option value="">Select an exam</option>
+        </select>
+
+    </div>
+
+    <p id="gradesMessage"
+       class="text-muted"
+       role="status">
+        Select an exam to view student grades.
+    </p>
+
+    <div class="table-container">
+
+        <table class="data-table">
+
+            <thead>
+                <tr>
+                    <th>Student ID</th>
+                    <th>Student Name</th>
+                    <th>Score</th>
+                    <th>Percentage</th>
+                    <th>Submitted At</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+
+            <tbody id="gradesTableBody"></tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+
+<!-- ======================================
+     Individual Submission Details
+     ====================================== -->
+
+<section class="card"
+         id="submissionDetailsSection"
+         hidden>
+
+    <div class="section-header">
+
+        <h2>Submission Details</h2>
+
+        <button type="button"
+                id="closeSubmissionDetails"
+                class="btn btn-secondary">
+            Close
+        </button>
+
+    </div>
+
+    <div id="submissionSummary"></div>
+
+    <p id="submissionDetailsMessage"
+       role="status">
+    </p>
+
+    <div id="submissionAnswers"></div>
+
+</section>
+
+
+<!-- ======================================
+     Instructor Exam Analytics
+     ====================================== -->
+
+<section class="card" id="instructor-analytics">
+
+    <div class="section-header">
+        <h2>Exam Analytics</h2>
+    </div>
+
+    <div class="management-form">
+
+        <label for="analyticsExamSelect">
+            Select Exam
+        </label>
+
+        <select id="analyticsExamSelect">
+            <option value="">Select an exam</option>
+        </select>
+
+    </div>
+
+    <p id="analyticsMessage"
+       class="text-muted"
+       role="status">
+        Select an exam to view analytics.
+    </p>
+
+    <div class="stats-grid">
+
+        <div class="card stat-card">
+            <p>Total Submissions</p>
+            <h2 id="analyticsSubmissions">—</h2>
+        </div>
+
+        <div class="card stat-card">
+            <p>Average Grade</p>
+            <h2 id="analyticsAverage">—</h2>
+        </div>
+
+        <div class="card stat-card">
+            <p>Highest Grade</p>
+            <h2 id="analyticsHighest">—</h2>
+        </div>
+
+        <div class="card stat-card">
+            <p>Lowest Grade</p>
+            <h2 id="analyticsLowest">—</h2>
+        </div>
+
+        <div class="card stat-card">
+            <p>Passed Students</p>
+            <h2 id="analyticsPassed">—</h2>
+        </div>
+
+        <div class="card stat-card">
+            <p>Failed Students</p>
+            <h2 id="analyticsFailed">—</h2>
+        </div>
+
+        <div class="card stat-card">
+            <p>Pass Rate</p>
+            <h2 id="analyticsPassRate">—</h2>
+        </div>
+
+        <div class="card stat-card">
+            <p>Passing Grade</p>
+            <h2 id="analyticsPassingGrade">—</h2>
+        </div>
+
+    </div>
+
+    <h3>Question Performance</h3>
+
+    <div class="table-container">
+
+        <table class="data-table">
+
+            <thead>
+                <tr>
+                    <th>Question</th>
+                    <th>Topic</th>
+                    <th>Difficulty</th>
+                    <th>Total Answers</th>
+                    <th>Correct</th>
+                    <th>Incorrect</th>
+                    <th>Accuracy</th>
+                </tr>
+            </thead>
+
+            <tbody id="questionPerformanceBody"></tbody>
+
+        </table>
+
+    </div>
+
+    <h3>Topic Performance</h3>
+
+    <div class="table-container">
+
+        <table class="data-table">
+
+            <thead>
+                <tr>
+                    <th>Topic</th>
+                    <th>Questions</th>
+                    <th>Total Answers</th>
+                    <th>Correct</th>
+                    <th>Incorrect</th>
+                    <th>Accuracy</th>
+                </tr>
+            </thead>
+
+            <tbody id="topicPerformanceBody"></tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+<script defer
+        src="{{ url_for('static', filename='js/instructor-reports.js') }}">
+</script>
+
+
 {% endblock %}

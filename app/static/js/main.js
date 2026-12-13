@@ -1052,3 +1052,39 @@ document.addEventListener("DOMContentLoaded", () => {
     initializeExamManagement();
 
 });
+
+// ========================================
+// Create Exam Sidebar Navigation
+// ========================================
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    const navCreateExam =
+        document.getElementById("navCreateExam");
+
+    const createExamButton =
+        document.getElementById("createExamButton");
+
+    const createExamSection =
+        document.getElementById("createExamSection");
+
+    if (!navCreateExam ||
+        !createExamButton ||
+        !createExamSection) return;
+
+    navCreateExam.addEventListener("click", (event) => {
+
+        event.preventDefault();
+
+        if (createExamSection.hidden) {
+            createExamButton.click();
+        }
+
+        createExamSection.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+
+    });
+
+});

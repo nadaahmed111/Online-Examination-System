@@ -17,26 +17,26 @@
                 Dashboard
             </a>
 
-            <a href="#createExamSection"
+            <a href="/portal/instructor#createExamSection"
                class="nav-link"
-               onclick="event.preventDefault(); document.getElementById('createExamButton').click();">
+               id="navCreateExam">
                 Create Exam
             </a>
 
-            <a href="#recentExamsBody"
+            <a href="/portal/instructor#recentExamsBody"
                class="nav-link">
                 Manage Exams
             </a>
 
-            <span class="nav-link disabled"
-                  aria-disabled="true">
+            <a href="/portal/instructor#instructor-grades"
+               class="nav-link">
                 Student Grades
-            </span>
+            </a>
 
-            <span class="nav-link disabled"
-                  aria-disabled="true">
+            <a href="/portal/instructor#instructor-analytics"
+               class="nav-link">
                 Analytics
-            </span>
+            </a>
 
         {% elif role == "student" %}
 
@@ -45,17 +45,17 @@
                 Dashboard
             </a>
 
-            <a href="#available-exams"
+            <a href="/portal/student#available-exams"
                class="nav-link">
                 Available Exams
             </a>
 
-            <a href="#student-results"
+            <a href="/portal/student#student-results"
                class="nav-link">
                 My Results
             </a>
 
-            <a href="#exam-history"
+            <a href="/portal/student#exam-history"
                class="nav-link">
                 Exam History
             </a>
