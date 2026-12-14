@@ -46,14 +46,14 @@ document.addEventListener("DOMContentLoaded", () => {
             "How can I start an exam?",
             "Where can I view my results?",
             "How can I check my exam history?",
-            "How do I submit my answers?"
+            "How do I submit an exam?"
         ],
 
         instructor: [
             "How can I create an exam?",
             "How can I add questions?",
             "How can I publish an exam?",
-            "Where can I view student results?",
+            "How can I view results?",
             "How can I export grades?"
         ]
     };
@@ -76,7 +76,7 @@ document.addEventListener("DOMContentLoaded", () => {
             "How can I check my exam history?":
                 "Select Exam History from your student dashboard to review your previous examination attempts.",
 
-            "How do I submit my answers?":
+            "How do I submit an exam?":
                 "Select your answers and click Submit Exam before the examination deadline. Confirm your submission when prompted."
         },
 
@@ -91,7 +91,7 @@ document.addEventListener("DOMContentLoaded", () => {
             "How can I publish an exam?":
                 "Open a draft exam, add at least one question and select Publish Exam. Confirm the action to make it available to students.",
 
-            "Where can I view student results?":
+            "How can I view results?":
                 "Open the Grades section of your instructor dashboard and select an exam to view its student submissions.",
 
             "How can I export grades?":
