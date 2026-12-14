@@ -5,6 +5,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
 from ai.chatbot import select_topic, answer
 from ai.knowledge import REFUSAL
+from ai.rate_limit import allow_request
+from unittest.mock import patch
 
 class ChatbotTests(unittest.TestCase):
     def test_student_help(self):
@@ -34,6 +36,29 @@ class ChatbotTests(unittest.TestCase):
 
     def test_unrelated_question(self):
         self.assertEqual(answer("What is the capital of France?", "student"), REFUSAL)
+
+class BilingualTests(unittest.TestCase):
+    def test_arabic_student(self):
+        self.assertIsNotNone(select_topic("إزاي أبدأ الامتحان؟", "student"))
+
+    def test_arabic_instructor(self):
+        self.assertIsNotNone(select_topic("كيف أنشئ امتحان؟", "instructor"))
+
+    def test_arabic_role_boundary(self):
+        self.assertIsNone(select_topic("إزاي أعمل امتحان؟", "student"))
+
+    def test_arabic_refusal(self):
+        self.assertIn("فقط", answer("حل سؤال الامتحان", "student"))
+
+class RateLimitTests(unittest.TestCase):
+    def test_limit_and_recovery(self):
+        with patch("ai.rate_limit.monotonic", return_value=100):
+            for _ in range(10):
+                self.assertTrue(allow_request(("student", "test-limit")))
+            self.assertFalse(allow_request(("student", "test-limit")))
+            self.assertTrue(allow_request(("student", "test-other")))
+        with patch("ai.rate_limit.monotonic", return_value=161):
+            self.assertTrue(allow_request(("student", "test-limit")))
 
 if __name__ == "__main__":
     unittest.main()
