@@ -4,18 +4,21 @@ import re
 from .knowledge import TOPICS, REFUSAL
 
 def select_topic(message, role):
-    text = re.sub(r"[^a-z0-9 ]", "", message.lower()).strip()
+    text = re.sub(r"[?.!]+$", "", message.lower().strip())
+    text = " ".join(text.split())
+    text = re.sub(r"^(please |can you tell me )", "", text)
+    text = re.sub(r" please$", "", text)
     patterns = {
         "student": {
-            "start": r"(how (do|can) i (start|take|begin) an exam|how to start an exam)",
+            "start": r"(how (do|can) i (start|take|begin) an exam|how to start an exam|where (do|can) i start (an|my) exam|how (do|can) i start my exam)",
             "submit": r"(how (do|can) i submit (an|my|the) exam|how to submit an exam)",
-            "results": r"(how (do|can) i (view|see|check) my (results|grades|exam history)|how to view results)",
+            "results": r"(how (do|can) i (view|see|check) my (results|grades|exam history)|how to view results|where (do|can) i (view|see|check) my (results|grades|exam history))",
         },
         "instructor": {
-            "create": r"(how (do|can) i create an exam|how to create an exam)",
+            "create": r"(how (do|can) i create an exam|how to create an exam|how (do|can) i make an exam|where (do|can) i create an exam)",
             "questions": r"(how (do|can) i (add|edit) questions|how to add questions)",
             "publish": r"(how (do|can) i (publish|close) an exam|how to publish an exam)",
-            "results": r"(how (do|can) i (view results|export grades|view reports)|how to export grades)",
+            "results": r"(how (do|can) i (view results|export grades|view reports)|how to export grades|where (do|can) i (view results|export grades|view reports))",
         },
     }
     for topic, pattern in patterns.get(role, {}).items():
