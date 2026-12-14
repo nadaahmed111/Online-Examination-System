@@ -1,4 +1,4 @@
-# ExamRush
+# Online Examination System (OES)
 
 ### An AI-Enhanced, Scalable and Fault-Tolerant University Examination Portal
 
@@ -10,7 +10,7 @@
 
 ## 1. Project Overview
 
-ExamRush is a cloud-based university examination and results portal designed to provide a secure, scalable and reliable online examination experience.
+Online Examination System (OES) is a cloud-based university examination and results portal designed to provide a secure, scalable and reliable online examination experience.
 
 The system enables instructors to create, manage and publish MCQ examinations directly through the website, review student submissions and grades, and analyze academic performance.
 
@@ -176,6 +176,8 @@ The existing Flask prototype retrieves database record counts to demonstrate suc
 
 ## 9. Repository Structure
 
+The public-facing project name is Online Examination System (OES). Existing repository paths and internal identifiers retain the legacy `ExamRush` / `examrush` names for deployment compatibility.
+
     ExamRush/
     ├── app/
     │   ├── app.py
@@ -303,7 +305,7 @@ Security requirements will be coordinated between Moaz and the corresponding dev
 
 ## 15. Artificial Intelligence
 
-ExamRush will include AI-powered educational capabilities.
+OES will include AI-powered educational capabilities.
 
 Potential features include:
 
@@ -369,4 +371,4 @@ Performance and reliability claims must be supported by actual testing results.
 
 ---
 
-ExamRush — CET322 Cloud Computing Course Project, Fall 2026.
+Online Examination System (OES) — CET322 Cloud Computing Course Project, Fall 2026.
