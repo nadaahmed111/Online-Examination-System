@@ -588,6 +588,11 @@ function initializeCreateExam() {
         managementBusy = true;
         button.disabled = true;
 
+        const originalLabel = button.textContent;
+        button.textContent = "Creating exam...";
+
+        showMessage("createExamMessage", "");
+
         try {
 
             const result = await api(
@@ -615,6 +620,7 @@ function initializeCreateExam() {
 
         } finally {
 
+            button.textContent = originalLabel;
             button.disabled = false;
             managementBusy = false;
         }
@@ -950,6 +956,11 @@ function initializeQuestionForm() {
         managementBusy = true;
         button.disabled = true;
 
+        const originalLabel = button.textContent;
+        button.textContent = "Saving question...";
+
+        showMessage("questionFormMessage", "");
+
         try {
 
             if (questionId !== null) {
@@ -988,6 +999,7 @@ function initializeQuestionForm() {
 
         } finally {
 
+            button.textContent = originalLabel;
             button.disabled = false;
             managementBusy = false;
         }
@@ -1067,6 +1079,14 @@ async function changeExamStatus(action) {
     managementBusy = true;
     button.disabled = true;
 
+    const originalLabel = button.textContent;
+
+    button.textContent = action === "publish"
+        ? "Publishing..."
+        : "Closing...";
+
+    showMessage("examManagementMessage", "");
+
     try {
 
         await api(
@@ -1093,6 +1113,7 @@ async function changeExamStatus(action) {
 
     } finally {
 
+        button.textContent = originalLabel;
         managementBusy = false;
     }
 }

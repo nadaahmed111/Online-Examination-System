@@ -187,7 +187,8 @@
 
                 () => startExam(
                     exam.exam_id,
-                    exam.title
+                    exam.title,
+                    button
                 )
             );
 
@@ -200,7 +201,7 @@
     // Start or Resume Examination
     // ========================================
 
-    async function startExam(examId, title) {
+    async function startExam(examId, title, button) {
 
         if (starting || submitting) return;
 
@@ -225,6 +226,10 @@
         }
 
         starting = true;
+
+        const originalLabel = button.textContent;
+        button.disabled = true;
+        button.textContent = "Opening exam...";
 
         setText(
             "studentDashboardMessage",
@@ -283,6 +288,8 @@
         } finally {
 
             starting = false;
+            button.disabled = false;
+            button.textContent = originalLabel;
         }
     }
 
@@ -459,7 +466,9 @@
         const button = get("submitExamButton");
 
         button.disabled = true;
-        button.textContent = "Submitting...";
+        button.textContent = "Submitting answers...";
+
+        setText("studentExamMessage", "");
 
         const answers = {};
 
