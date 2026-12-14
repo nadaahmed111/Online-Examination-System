@@ -54,14 +54,17 @@ Permissions are defined in `database/permissions.sql`.
 | students | SELECT |
 | instructors | SELECT |
 | exams | SELECT, INSERT, UPDATE |
-| questions | SELECT, INSERT, UPDATE |
+| questions | SELECT, INSERT, UPDATE, DELETE |
 | exam_attempts | SELECT, INSERT, UPDATE |
 | submissions | SELECT, INSERT |
 | answers | SELECT, INSERT |
 
-Required sequence usage is granted. DELETE and administrative permissions are not granted.
+Required sequence usage is granted. DELETE is granted
+only on questions. Administrative permissions are not granted.
+Question deletion is restricted by backend ownership
+and draft status checks.
 
-The examrush_app permission role must exist before applying the script.
+The examrush_user permission role must exist before applying the script.
 
 ## Local Testing Results
 
@@ -131,9 +134,10 @@ The following items require team coordination:
 - Review CSRF protection and session security.
 - Verify authentication across shared deployment environments.
 
-The local restricted user is examrush_backend, while
-permissions.sql currently targets examrush_app.
-The final role name must be coordinated before shared deployment.
+The backend uses examrush_user in the latest local testing.
+The permissions.sql script targets examrush_user.
+Shared deployment configurations must use the same role
+after team review and approval.
 
 Exam creation, exam submission and automatic grading
 will be implemented and tested in the next development stage.
@@ -225,3 +229,38 @@ These results describe the current local runtime permissions and supersede the e
 All tests reported above were performed locally. Shared Kubernetes security verification is still pending.
 
 Temporary CSRF test records were removed successfully. The original dataset counts were preserved: 1,000 students, 5 exams and 50 questions.
+
+## Database Configuration Alignment - December 14, 2026
+
+- Standardized the application database role to examrush_user.
+- Updated database/permissions.sql and authentication documentation.
+- Applied and verified the required permissions on examrush_test.
+- Prepared two student and two instructor test accounts.
+- Started a separate integration backend on port 8088.
+- Preserved the existing backend on port 8087.
+
+### Local Verification Results
+
+| Test | Result |
+|---|---|
+| Database connection | PASS |
+| Restricted database role | PASS |
+| SELECT permissions | PASS |
+| INSERT permissions check | PASS |
+| UPDATE permissions | PASS |
+| Question DELETE permission | PASS |
+| Unauthorized student deletion | PASS - Denied |
+| Instructor login | PASS - HTTP 200 |
+| Student login and profile | PASS - HTTP 200 |
+| Exam creation | PASS - HTTP 201 |
+| Temporary exam cleanup | PASS |
+
+All tests were performed locally on examrush_test.
+The existing examrush_fresh database was not modified
+during this configuration alignment.
+
+Pending team coordination:
+- Moaz: Review and approve the updated database grants.
+- Omar: Apply the approved configuration to the shared deployment
+  and prepare the dedicated integration test database.
+- Khadija: Perform final frontend integration testing.
