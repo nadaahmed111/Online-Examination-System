@@ -178,7 +178,7 @@ The existing Flask prototype retrieves database record counts to demonstrate suc
 
 The public-facing project name is Online Examination System (OES). Existing repository paths and internal identifiers retain the legacy `ExamRush` / `examrush` names for deployment compatibility.
 
-    ExamRush/
+    Online-Examination-System/
     ├── app/
     │   ├── app.py
     │   ├── Dockerfile
@@ -230,8 +230,8 @@ The main branch contains the shared, reviewed project code.
 
 ### Clone the Repository
 
-    git clone https://github.com/nadaahmed111/ExamRush.git
-    cd ExamRush
+    git clone https://github.com/nadaahmed111/Online-Examination-System.git
+    cd Online-Examination-System
 
 Repository access requires accepting the GitHub collaborator invitation and configuring personal GitHub authentication.
 
