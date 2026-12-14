@@ -3,7 +3,35 @@ import os
 import re
 from .knowledge import TOPICS, REFUSAL
 
+ARABIC_TOPICS = {
+    "student": {
+        "start": ["ازاي ابدا الامتحان", "كيف ابدا الامتحان", "ازاي ادخل الامتحان"],
+        "submit": ["ازاي اسلم الامتحان", "كيف اسلم الامتحان"],
+        "results": ["ازاي اشوف نتيجة الامتحان", "ازاي اشوف درجاتي", "كيف اعرف نتيجتي"],
+    },
+    "instructor": {
+        "create": ["ازاي اعمل امتحان", "كيف انشئ امتحان", "ازاي انشئ امتحان"],
+        "questions": ["ازاي اضيف اسئلة", "كيف اضيف اسئلة"],
+        "publish": ["ازاي انشر الامتحان", "كيف انشر الامتحان", "ازاي اقفل الامتحان"],
+        "results": ["ازاي اشوف النتائج", "كيف اعرض النتائج", "ازاي اصدر الدرجات"],
+    },
+}
+
+def is_arabic(message):
+    return bool(re.search(r"[\u0621-\u064a]", message))
+
+def normalize_arabic(message):
+    message = re.sub(r"[\u064b-\u065f\u0640]", "", message)
+    message = message.translate(str.maketrans("أإآى", "اااي"))
+    return " ".join(message.strip().rstrip("؟?! .").split())
+
 def select_topic(message, role):
+    if is_arabic(message):
+        normalized = normalize_arabic(message)
+        for topic, phrases in ARABIC_TOPICS.get(role, {}).items():
+            if normalized in phrases:
+                return TOPICS[role][topic]
+        return None
     text = re.sub(r"[?.!]+$", "", message.lower().strip())
     text = " ".join(text.split())
     text = re.sub(r"^(please |can you tell me )", "", text)
@@ -29,7 +57,9 @@ def select_topic(message, role):
 def answer(message, role):
     fact = select_topic(message, role)
     if fact is None:
-        return REFUSAL
+        return ("أقدر أساعدك في استخدام نظام OES فقط، ولا يمكنني الإجابة عن أسئلة الامتحانات أو الوصول إلى بيانات خاصة."
+                if is_arabic(message) else REFUSAL)
+    language = "Arabic" if is_arabic(message) else "English"
     from google import genai
     from google.genai import types
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"],
@@ -38,9 +68,11 @@ def answer(message, role):
         model=os.environ["GEMINI_MODEL"],
         contents=fact,
         config=types.GenerateContentConfig(
-            system_instruction="You are OES AI Assistant. Restate only the supplied system help fact clearly and briefly. Do not add facts, answer exam questions, or claim access to records.",
+            system_instruction=f"Respond in {language}. You are OES AI Assistant. Restate only the supplied system help fact clearly and briefly. Do not add facts, answer exam questions, or claim access to records.",
             max_output_tokens=256,
             temperature=0.1,
         ),
     )
-    return response.text.strip() if response.text else fact
+    if not response.text:
+        raise RuntimeError("Empty assistant response")
+    return response.text.strip()
