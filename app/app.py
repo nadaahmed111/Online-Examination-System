@@ -16,6 +16,8 @@ app.config.update(
 csrf = CSRFProtect(app)
 
 
+from ai.rate_limit import allow_request
+
 @app.route('/api/chatbot', methods=['POST'])
 def chatbot_endpoint():
     from ai.chatbot import answer
@@ -28,6 +30,8 @@ def chatbot_endpoint():
     message = data.get('message') if isinstance(data, dict) else None
     if not isinstance(message, str) or not message.strip() or len(message) > 500:
         return jsonify(success=False, error='Enter a message of 1–500 characters.'), 400
+    if not allow_request((role, session['user_id'])):
+        return jsonify(success=False, error='Too many requests. Please try again shortly.'), 429
     try:
         response = jsonify(success=True, response=answer(message, role))
         response.headers['Cache-Control'] = 'no-store'
