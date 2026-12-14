@@ -66,9 +66,9 @@ def answer(message, role):
                           http_options=types.HttpOptions(timeout=15000))
     response = client.models.generate_content(
         model=os.environ["GEMINI_MODEL"],
-        contents=fact,
+        contents=f"Rewrite this approved OES help instruction as a direct answer to a {role} in {language}:\n{fact}",
         config=types.GenerateContentConfig(
-            system_instruction=f"Respond in {language}. You are OES AI Assistant. Restate only the supplied system help fact clearly and briefly. Do not add facts, answer exam questions, or claim access to records.",
+            system_instruction=f"You are a user guide for OES. Reply in {language} with the supplied navigation instructions, addressing the user directly. Explain how the user can perform the steps; do not perform them yourself. Do not introduce yourself, add disclaimers, invent steps, or answer exam questions.",
             max_output_tokens=256,
             temperature=0.1,
         ),
