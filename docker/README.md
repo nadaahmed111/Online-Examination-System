@@ -1,5 +1,7 @@
 # ExamRush with Docker Compose
 
+For separate application and database VMs, see [the two-VM deployment guide](../vm/two-vm.md). The steps on this page are for the single-host Compose stack.
+
 Run the commands below from the repository root with Docker Engine and Docker Compose available. The app listens on `127.0.0.1:8080` by default. PostgreSQL is reachable inside the Compose network on `db:5432`.
 
 ## Start the stack

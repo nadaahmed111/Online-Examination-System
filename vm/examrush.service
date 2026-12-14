@@ -1,6 +1,7 @@
 [Unit]
 Description=ExamRush Gunicorn application
-After=network.target postgresql.service
+Wants=network-online.target
+After=network-online.target
 
 [Service]
 User=examrush

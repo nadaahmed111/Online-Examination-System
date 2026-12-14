@@ -1,5 +1,7 @@
 # Native Ubuntu VM deployment
 
+For a remote database on a second VM, use [the Phase II guide](two-vm.md).
+
 This setup runs PostgreSQL 18 as an Ubuntu service, Gunicorn behind Nginx, and the Flask app under a dedicated OS account. The sample Nginx site listens on `127.0.0.1:8080`. Gunicorn listens on `127.0.0.1:8000`. Run the steps on the native VM with sudo access. Use a dedicated VM or choose ports that are free on the host.
 
 ## Prepare PostgreSQL
