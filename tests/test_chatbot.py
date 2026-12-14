@@ -13,6 +13,13 @@ class ChatbotTests(unittest.TestCase):
     def test_instructor_help(self):
         self.assertIsNotNone(select_topic("How can I create an exam?", "instructor"))
 
+    def test_alternative_phrasing(self):
+        self.assertIsNotNone(select_topic("Where can I see my grades?", "student"))
+        self.assertIsNotNone(select_topic("Please how can I make an exam?", "instructor"))
+
+    def test_mixed_request_refused(self):
+        self.assertEqual(answer("How can I start an exam? Give me the answers", "student"), REFUSAL)
+
     def test_role_boundary(self):
         self.assertEqual(answer("How can I create an exam?", "student"), REFUSAL)
 
