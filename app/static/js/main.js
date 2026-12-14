@@ -13,21 +13,107 @@ const $ = id => document.getElementById(id);
 
 
 // ========================================
+// Central API Error Handling
+// ========================================
+
+function getApiErrorMessage(status, data) {
+
+    const messages = {
+        400: "Invalid request. Please check your input.",
+        401: "Authentication required. Please log in.",
+        403: "You do not have permission to perform this action.",
+        404: "The requested resource was not found.",
+        409: "This action cannot be completed in the current state.",
+        429: "Too many requests. Please try again later.",
+        500: "A server error occurred. Please try again later.",
+        502: "The server is temporarily unavailable.",
+        503: "The service is temporarily unavailable.",
+        504: "The server took too long to respond."
+    };
+
+    if (status >= 500) {
+        return messages[status] ||
+            "A server error occurred. Please try again later.";
+    }
+
+    if (
+        status === 400 &&
+        data?.error === "CSRF validation failed"
+    ) {
+        return "Security token expired or invalid. Please try again.";
+    }
+
+    if (
+        typeof data?.error === "string" &&
+        data.error.trim()
+    ) {
+        return data.error;
+    }
+
+    return messages[status] ||
+        `Request failed (HTTP ${status}).`;
+}
+
+
+// ========================================
+// Network Request Handling
+// ========================================
+
+async function safeFetch(path, options = {}) {
+
+    try {
+
+        return await fetch(path, options);
+
+    } catch (originalError) {
+
+        const error = new Error(
+            "Unable to connect to ExamRush. " +
+            "Please check your connection and try again."
+        );
+
+        error.status = 0;
+        error.cause = originalError;
+
+        throw error;
+    }
+}
+
+
+// ========================================
 // CSRF Protection
 // ========================================
 
 async function refreshCsrf() {
 
-    const response = await fetch("/csrf-token", {
+    const response = await safeFetch("/csrf-token", {
         credentials: "same-origin",
         cache: "no-store"
     });
 
+    const data = await response.json().catch(() => null);
+
     if (!response.ok) {
-        throw new Error("Unable to obtain CSRF token.");
+
+        const error = new Error(
+            getApiErrorMessage(response.status, data)
+        );
+
+        error.status = response.status;
+        error.details = data;
+
+        throw error;
     }
 
-    const data = await response.json();
+    if (
+        typeof data?.csrf_token !== "string" ||
+        !data.csrf_token
+    ) {
+        throw new Error(
+            "Unable to obtain a valid security token."
+        );
+    }
+
     csrfToken = data.csrf_token;
 }
 
@@ -38,11 +124,13 @@ async function refreshCsrf() {
 
 async function api(path, method = "GET", body) {
 
-    const headers = {};
+    const headers = {
+        "Accept": "application/json"
+    };
 
     method = method.toUpperCase();
 
-    if (["POST", "PUT", "DELETE"].includes(method)) {
+    if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
 
         if (!csrfToken) {
             await refreshCsrf();
@@ -55,14 +143,17 @@ async function api(path, method = "GET", body) {
         headers["Content-Type"] = "application/json";
     }
 
-    const response = await fetch(path, {
+    const response = await safeFetch(path, {
+
         method,
         headers,
         credentials: "same-origin",
+        cache: "no-store",
 
         ...(body !== undefined
             ? { body: JSON.stringify(body) }
             : {})
+
     });
 
     const data = await response.json().catch(() => null);
@@ -70,22 +161,35 @@ async function api(path, method = "GET", body) {
     if (!response.ok) {
 
         const error = new Error(
-            data?.error || `HTTP ${response.status}`
+            getApiErrorMessage(response.status, data)
         );
 
         error.status = response.status;
         error.details = data;
 
-        if (response.status === 400 &&
-            data?.error === "CSRF validation failed") {
+        if (
+            response.status === 400 &&
+            data?.error === "CSRF validation failed"
+        ) {
+            csrfToken = undefined;
+        }
+
+        if (response.status === 401) {
             csrfToken = undefined;
         }
 
         throw error;
     }
 
+    if (response.status === 204) {
+        return {};
+    }
+
     if (data === null) {
-        throw new Error("Invalid server response.");
+        throw new Error(
+            "The server returned an invalid response. " +
+            "Please try again later."
+        );
     }
 
     return data;
