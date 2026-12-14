@@ -42,6 +42,12 @@ The 2026-12-09 audit used [pip-audit 2.10.1](https://github.com/pypa/pip-audit) 
 - **PostgreSQL image.** Trivy flagged `libxml2` (`CVE-2026-6653`, no fixed version listed) and the Go runtime embedded in `gosu` (`CVE-2025-68121`, a fixed version is listed). Review upstream PostgreSQL image updates and affected package use. Scan a candidate replacement and verify database startup and recovery before updating the deployed image.
 - **Scope.** No image replacement was performed. The authenticated app image and integrated web application are outside this scan. Repeat the image audit for the eventual release images.
 
+## Phase II integration candidate, December 14
+
+The isolated VM test used frontend/backend commit `f438d6b` (including Haneen’s `04780e0`), the patched app base, and a disposable `examrush_test` database with the reviewed runtime grants. See the [Kubernetes permissions guide](../k8s/README.md#permissions-and-authentication-handoff) for the functional results.
+
+Trivy 0.77.0 scanned that test image (config ID `sha256:75c22a27b5f7a81d543b826cfe86509b65a9480a111ef55f9f2cb2f2a10b561e`) on December 14. It reported 0 critical, 48 high, 60 medium, 69 low, and 16 unknown package matches. Rebuild and scan the final release image from its reviewed Dockerfile after integration. The shared Kubernetes PostgreSQL image remains in use.
+
 ## Retest plan
 
 1. Verify that Nada's deployed app uses the agreed label and can connect through the database Service. Repeat the policy checks on any new target cluster.
