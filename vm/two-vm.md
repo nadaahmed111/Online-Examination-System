@@ -65,3 +65,9 @@ ssh -N -L 18080:127.0.0.1:8080 omar@APP_VM_IP
 ```
 
 Open `http://127.0.0.1:18080/portal/login`. Use one origin for both browser pages and API calls. Then verify student and instructor login, exam creation and submission, the database session source and TLS, and that the test data survives a controlled application restart. Before any container recreation, confirm the volume identity and back up the database.
+
+## Verification on the lab VM
+
+On December 14, 2026, the two Compose files passed a smoke test as separate projects on a disposable Docker network on one Ubuntu VM. The integrated application connected as `examrush_user` with hostname verification enabled and PostgreSQL reported TLS 1.3. After recreating the database container, the app still reported 1,000 students, 5 exams, and 50 questions.
+
+The lab used a temporary certificate and isolated test volume. Repeat the checks across the actual two VMs with the team's certificate, routing, and firewall configuration before sharing a browser URL.
