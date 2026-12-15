@@ -50,7 +50,34 @@ sudo docker compose -p examrush-omar-db --env-file docker/.env.db -f docker/comp
 ls -lh ~/backups /var/lib/postgresql/backups
 ```
 
-## 3. Apply the PR #13 grants to `examrush_test` (DB VM)
+## 3. Apply the migration and the grants to `examrush_test` (DB VM)
+
+Always use this order. The grant file refers to `exams.required_questions`, which migration 003 creates. On a database without that column, the grant file fails with `column "required_questions" of relation "exams" does not exist`. It runs in one transaction, so a failed run changes nothing.
+
+| Order | New database | Existing database |
+| --- | --- | --- |
+| 1 | `00-create-app-role.sql` | Back up (step 2) |
+| 2 | `schema.sql` (already has the migration 003 column) | `003_exam_question_count.sql` |
+| 3 | `seed.sql`, then `test_seed.sql` on a test database | `zz-grant-app-role.sql` |
+| 4 | `zz-grant-app-role.sql` | Run the privilege check below |
+| 5 | Run the privilege check below | Start the new app version |
+
+A new Compose volume runs the role, schema, seed and grant files by itself. Load `test_seed.sql` after startup. Existing databases must already have the earlier Phase II migrations (001 and 002).
+
+### 3.1 Migration 003 (existing databases only)
+
+```bash
+# Native
+sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d examrush_test < database/migrations/003_exam_question_count.sql
+
+# Compose
+sudo docker compose -p examrush-omar-db --env-file docker/.env.db -f docker/compose.db.yaml \
+  exec -T -u postgres db psql -X -v ON_ERROR_STOP=1 -d examrush_test < database/migrations/003_exam_question_count.sql
+```
+
+The migration adds one nullable column and its grants. It can be re-applied safely.
+
+### 3.2 Grants (all databases)
 
 The reviewed grant file is `database/k8s-init/zz-grant-app-role.sql`. It runs in one transaction and can be re-applied safely. It expects the Phase II schema (`instructors` and `exam_attempts` tables).
 
@@ -75,18 +102,22 @@ SELECT has_table_privilege('examrush_user','public.exams','DELETE')        AS ca
 
 If the test accounts are not there yet, load `database/test_seed.sql` and run `database/scripts/setup_test_accounts.py` as described in [two-vm.md](two-vm.md#shared-test-database).
 
-### Existing databases: migration 003
+### 3.3 Test a restore
 
-The exam workflow from PR #27 needs the `exams.required_questions` column. A new database gets it from `schema.sql`. On an existing `examrush_test`, take the step 2 backup, then apply the migration before starting the new app, and re-apply the grant file above. The migration only adds the column and its grants.
+Restore into a separate database and never over `examrush_test`. Choose a name that does not exist yet.
 
 ```bash
 # Native
-sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d examrush_test < database/migrations/003_exam_question_count.sql
+sudo -u postgres createdb examrush_restore_test
+sudo -u postgres pg_restore --exit-on-error --single-transaction -d examrush_restore_test BACKUP_FILE
 
 # Compose
-sudo docker compose -p examrush-omar-db --env-file docker/.env.db -f docker/compose.db.yaml \
-  exec -T -u postgres db psql -X -v ON_ERROR_STOP=1 -d examrush_test < database/migrations/003_exam_question_count.sql
+DB="sudo docker compose -p examrush-omar-db --env-file docker/.env.db -f docker/compose.db.yaml exec -T -u postgres db"
+$DB createdb examrush_restore_test
+$DB pg_restore --exit-on-error --single-transaction -d examrush_restore_test < BACKUP_FILE
 ```
+
+Compare row counts and content with the source database, then run the privilege check on the restored copy. The dump holds table privileges but not roles, so on another server create `examrush_user` first.
 
 ## 4. Gemini configuration (app VM)
 
@@ -195,7 +226,7 @@ sudo docker compose -p examrush-omar-db --env-file docker/.env.db -f docker/comp
 
 Then sign in as the instructor in the browser and open the same exam.
 
-## Results (December 15, 2026)
+## Results (December 15 and 16, 2026)
 
 Two Ubuntu 26.04.1 VMware guests on a private host-only network: app VM `192.168.52.128`, database VM `192.168.52.129`. PostgreSQL 18.7, Docker 29, Compose 2.40.3. The tested application is `integration/phase2-k8s-final` at `8162228` (includes PR #27 and PR #28), merged into this branch as `218a808`. Each mode uses its own `examrush_test` database with migration 003 applied.
 
@@ -208,8 +239,14 @@ Two Ubuntu 26.04.1 VMware guests on a private host-only network: app VM `192.168
 | Submission and grading | Passed, 2/3 | Passed, 2/3 |
 | Reports (analytics, performance, CSV) | Passed | Passed |
 | `deploy_smoke.py` | 25/25 | 25/25 |
+| Gemini assistant (`gemini-3.5-flash-lite`) | 8/8 | 8/8 |
+| Restore into `examrush_restore_test` | Matched the source | Matched the source |
 | Persistence | Exam 8 readable after restarting PostgreSQL | Exam 13 readable after `up -d --force-recreate`, same volume `examrush-omar-db_examrush_pgdata_remote` |
 | HTTPS URL for frontend testing | Not run | 25/25 through a Cloudflare quick tunnel, `COOKIE_SECURE=true` |
 | Original volume | `docker_examrush_pgdata` kept | `docker_examrush_pgdata` kept |
 
-Not covered: no Gemini key was configured, so `/api/chatbot` was only checked for its 503 response. Backups were taken but not restored. The tests ran on the VMs above, not on the team's Kubernetes VMs.
+Assistant checks: requests without a signed-in session were rejected. Student and instructor help questions, paraphrases and an Arabic question were answered. A request for an exam answer and an unrelated request were refused. With the key configured, `deploy_smoke.py` still passed 25/25 in both modes.
+
+Restore checks: in each mode, a `pg_dump -Fc` backup was restored into a separate database. Row counts for seven tables, a checksum of the students, exams, questions, submissions and answers, the constraint and index counts, and the `examrush_user` privilege check all matched the expected values. The pre-migration backups were also restored to confirm the order in step 3: the grant file failed before migration 003 and succeeded after it.
+
+The tests ran on the VMs above, not on the team's Kubernetes VMs.
