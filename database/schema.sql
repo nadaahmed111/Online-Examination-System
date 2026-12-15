@@ -231,7 +231,7 @@ CREATE TABLE public.submissions (
     exam_id integer NOT NULL,
     score integer NOT NULL,
     total_questions integer NOT NULL,
-    submitted_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    submitted_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
     attempt_id integer,
     CONSTRAINT submissions_check CHECK ((score <= total_questions)),
     CONSTRAINT submissions_score_check CHECK ((score >= 0)),
