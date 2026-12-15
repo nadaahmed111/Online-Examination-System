@@ -1,26 +1,39 @@
-<header class="navbar">
+
+<header class="navbar oes-navbar">
 
     <div class="navbar-left">
 
-        <h2>{{ page_title | default("Dashboard") }}</h2>
+        <span class="oes-navbar-label">
+            {{ role | default("User") | capitalize }} Portal
+        </span>
+
+        <h2>
+            {{ page_title | default("Dashboard") }}
+        </h2>
 
     </div>
 
     <div class="navbar-right">
 
-        <div class="user-avatar">
-            {{ (username | default("User"))[0] | upper }}
-        </div>
+        <div class="oes-user-profile">
 
-        <div class="user-info">
+            <div class="user-avatar">
 
-            <strong>
-                {{ username | default("User") }}
-            </strong>
+                {{ (username | default("User", true))[0] | upper }}
 
-            <span>
-                {{ role | default("User") | capitalize }}
-            </span>
+            </div>
+
+            <div class="user-info">
+
+                <strong>
+                    {{ username | default("User") }}
+                </strong>
+
+                <span class="oes-role-label">
+                    {{ role | default("User") | capitalize }}
+                </span>
+
+            </div>
 
         </div>
 

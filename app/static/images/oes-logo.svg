@@ -1,0 +1,68 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320">
+
+    <defs>
+        <linearGradient id="dark" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#52525b"/>
+            <stop offset="100%" stop-color="#18181b"/>
+        </linearGradient>
+
+        <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#e4e4e7"/>
+            <stop offset="100%" stop-color="#a1a1aa"/>
+        </linearGradient>
+    </defs>
+
+    <!-- Open book -->
+
+    <path d="M65 112 Q135 104 194 157 L194 265 Q135 215 65 235 Z"
+          fill="url(#dark)"/>
+
+    <path d="M206 157 Q265 104 335 112 L335 235 Q265 215 206 265 Z"
+          fill="#ffffff"
+          stroke="#71717a"
+          stroke-width="8"/>
+
+    <path d="M45 135 V260 Q125 230 194 280"
+          fill="none"
+          stroke="#27272a"
+          stroke-width="12"/>
+
+    <path d="M355 135 V260 Q275 230 206 280"
+          fill="none"
+          stroke="#27272a"
+          stroke-width="12"/>
+
+    <!-- Graduation cap -->
+
+    <path d="M100 66 L200 20 L300 66 L200 112 Z"
+          fill="url(#dark)"/>
+
+    <path d="M144 94 V124 L200 150 L256 124 V94 L200 120 Z"
+          fill="#27272a"/>
+
+    <path d="M120 76 V125"
+          stroke="#27272a"
+          stroke-width="5"/>
+
+    <circle cx="120" cy="125" r="6"
+            fill="#27272a"/>
+
+    <!-- Assessment checkmark -->
+
+    <path d="M239 185 L260 206 L301 159"
+          fill="none"
+          stroke="#18181b"
+          stroke-width="12"
+          stroke-linecap="round"
+          stroke-linejoin="round"/>
+
+    <!-- Orbital ring -->
+
+    <path d="M65 187 C-65 295 125 325 285 220 C440 115 386 50 292 67"
+          fill="none"
+          stroke="url(#silver)"
+          stroke-width="14"
+          stroke-linecap="round"/>
+
+</svg>

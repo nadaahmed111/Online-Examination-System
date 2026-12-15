@@ -1,5 +1,16 @@
 {% extends "base.html" %}
 
+
+{% block styles %}
+
+    {{ super() }}
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/chatbot.css') }}">
+
+{% endblock %}
+
+
 {% block body %}
 
 <div class="dashboard-layout">
@@ -20,5 +31,16 @@
     </div>
 
 </div>
+
+{% include "components/chatbot.html" %}
+
+{% endblock %}
+
+
+{% block extra_scripts %}
+
+    {{ super() }}
+
+    <script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
 
 {% endblock %}

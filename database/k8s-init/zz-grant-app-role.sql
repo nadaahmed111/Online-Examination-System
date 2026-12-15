@@ -17,7 +17,7 @@ GRANT SELECT (student_id, student_name, email, password_hash)
     ON public.students TO examrush_user;
 GRANT SELECT (instructor_id, instructor_name, email, password_hash)
     ON public.instructors TO examrush_user;
-GRANT SELECT (exam_id, title, description, status, duration_minutes, instructor_id, is_published)
+GRANT SELECT (exam_id, title, description, status, duration_minutes, instructor_id, is_published, required_questions)
     ON public.exams TO examrush_user;
 GRANT SELECT (question_id, exam_id, question_text, option_a, option_b, option_c,
               option_d, correct_answer, topic, difficulty, explanation)
@@ -29,7 +29,7 @@ GRANT SELECT (submission_id, student_id, exam_id, score, total_questions, submit
 GRANT SELECT (answer_id, submission_id, question_id, selected_answer, exam_id)
     ON public.answers TO examrush_user;
 
-GRANT INSERT (title, description, instructor_id, duration_minutes, status, is_published),
+GRANT INSERT (title, description, instructor_id, duration_minutes, status, is_published, required_questions),
       UPDATE (status, is_published)
     ON public.exams TO examrush_user;
 GRANT INSERT (exam_id, question_text, option_a, option_b, option_c, option_d,
