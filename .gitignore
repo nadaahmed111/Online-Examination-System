@@ -230,3 +230,8 @@ __marimo__/
 /docker/.env.app
 /docker/.env.db
 /vm/app.env
+
+# Local database backups taken during deployment tests
+backups/
+*.dump
+*.sql.gz
