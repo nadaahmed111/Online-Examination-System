@@ -36,11 +36,16 @@ check("portal login page loads", r.status_code == 200, r.status_code)
 ins, r = client("instructor1@test.invalid", "instructor")
 check("instructor login", r.status_code == 200, r.text[:80])
 bad, r = client("instructor1@test.invalid", "student")
-check("wrong role rejected", r.status_code == 401, r.status_code)
+# Older builds reject the mismatched role; newer builds ignore it and detect the role from the account.
+check("client cannot choose its role", r.status_code == 401 or r.json().get("role") == "instructor", r.status_code)
 
-r = ins.post(f"{BASE}/instructor/exams", json={"title": TITLE, "description": "two-VM test", "duration_minutes": 10})
+r = ins.post(f"{BASE}/instructor/exams", json={"title": TITLE, "duration_minutes": 10, "required_questions": 201})
+check("question limit enforced", r.status_code == 400, r.text[:80])
+r = ins.post(f"{BASE}/instructor/exams", json={"title": TITLE, "description": "two-VM test", "duration_minutes": 10, "required_questions": 3})
 check("create exam", r.status_code == 201, r.text[:80])
 exam_id = r.json().get("exam_id")
+r = ins.post(f"{BASE}/instructor/exams/{exam_id}/publish")
+check("incomplete exam cannot be published", 400 <= r.status_code < 500, r.status_code)
 qids = []
 for i, correct in enumerate(["A", "B", "C"]):
     r = ins.post(f"{BASE}/instructor/exams/{exam_id}/questions", json={

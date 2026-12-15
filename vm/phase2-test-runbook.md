@@ -20,7 +20,7 @@ git status --short            # commit or stash local work first
 git fetch origin
 git switch feature/vm-docker-integration
 git pull --ff-only origin feature/vm-docker-integration
-git merge --no-edit origin/integration/frontend-backend   # merges cleanly, no conflicts
+git merge --no-edit origin/integration/phase2-k8s-final   # final integrated app, includes PR #27 and PR #28
 grep -c "@app.route" app/app.py   # integrated app has 30+ routes, the prototype had 1
 ```
 
@@ -74,6 +74,19 @@ SELECT has_table_privilege('examrush_user','public.exams','DELETE')        AS ca
 ```
 
 If the test accounts are not there yet, load `database/test_seed.sql` and run `database/scripts/setup_test_accounts.py` as described in [two-vm.md](two-vm.md#shared-test-database).
+
+### Existing databases: migration 003
+
+The exam workflow from PR #27 needs the `exams.required_questions` column. A new database gets it from `schema.sql`. On an existing `examrush_test`, take the step 2 backup, then apply the migration before starting the new app, and re-apply the grant file above. The migration only adds the column and its grants.
+
+```bash
+# Native
+sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d examrush_test < database/migrations/003_exam_question_count.sql
+
+# Compose
+sudo docker compose -p examrush-omar-db --env-file docker/.env.db -f docker/compose.db.yaml \
+  exec -T -u postgres db psql -X -v ON_ERROR_STOP=1 -d examrush_test < database/migrations/003_exam_question_count.sql
+```
 
 ## 4. Gemini configuration (app VM)
 
@@ -145,7 +158,7 @@ python3 tests/deploy_smoke.py http://127.0.0.1:8080 'TEST_ACCOUNT_PASSWORD'
 python3 tests/deploy_smoke.py https://<random>.trycloudflare.com 'TEST_ACCOUNT_PASSWORD'
 ```
 
-The script checks login (both roles), wrong-role rejection, exam creation, questions, publishing, student start, hidden answer key, submission, automatic grading, double-submit blocking, role separation, submissions, analytics, performance, CSV export and the assistant endpoint. It prints the new `EXAM_ID`. Each run creates one exam with a unique title. Over loopback HTTP the script sends the `Secure` session cookie itself, so keep `COOKIE_SECURE=true`.
+The script runs 25 checks: login (both roles), role assignment, the 200-question limit, blocking of incomplete exams, exam creation, questions, publishing, student start, hidden answer key, submission, automatic grading, double-submit blocking, role separation, submissions, analytics, performance, CSV export and the assistant endpoint. It prints the new `EXAM_ID`. Each run creates one exam with a unique title. Over loopback HTTP the script sends the `Secure` session cookie itself, so keep `COOKIE_SECURE=true`.
 
 Confirm that the database session is remote and uses TLS. The app opens a connection per request, so check with the same settings from the app VM (`sudo apt install postgresql-client` if needed):
 
@@ -184,19 +197,19 @@ Then sign in as the instructor in the browser and open the same exam.
 
 ## Results (December 15, 2026)
 
-Two Ubuntu 26.04.1 VMware guests on a private host-only network: app VM `192.168.52.128`, database VM `192.168.52.129`. PostgreSQL 18.7, Docker 29, Compose 2.40.3. The application code is merge commit `bab56d0` (deployment branch `7ba2cf3` plus `integration/frontend-backend` at `af40a94`). Each mode used its own new `examrush_test` database, loaded from `schema.sql`, `seed.sql` and `test_seed.sql`.
+Two Ubuntu 26.04.1 VMware guests on a private host-only network: app VM `192.168.52.128`, database VM `192.168.52.129`. PostgreSQL 18.7, Docker 29, Compose 2.40.3. The tested application is `integration/phase2-k8s-final` at `8162228` (includes PR #27 and PR #28), merged into this branch as `218a808`. Each mode uses its own `examrush_test` database with migration 003 applied.
 
 | Check | Native VM | Docker Compose |
 | --- | --- | --- |
 | App to DB over TLS | `examrush_user` from `192.168.52.128`, TLSv1.3 | `examrush_user` from `192.168.52.128`, TLSv1.3 |
-| PR #13 grants applied, restricted checks | Passed (`f`, `f`, `t`, `f`) | Passed (`f`, `f`, `t`, `f`) |
+| Migration 003 and grants | Applied after backup, row counts unchanged | Applied after backup, row counts unchanged |
 | Student and instructor login | Passed | Passed |
-| Exam creation and publishing | Passed, exam ID 6 | Passed, exam ID 6 |
+| Exam creation, question limit and publishing | Passed, exam ID 8 | Passed, exam ID 13 |
 | Submission and grading | Passed, 2/3 | Passed, 2/3 |
 | Reports (analytics, performance, CSV) | Passed | Passed |
-| `deploy_smoke.py` | 23/23 | 23/23 |
-| Persistence | Exam 6 readable after restarting PostgreSQL | Exam 6 readable after `up -d --force-recreate`, same volume `examrush-omar-db_examrush_pgdata_remote` |
-| HTTPS URL for frontend testing | Not run | 23/23 through a Cloudflare quick tunnel, `COOKIE_SECURE=true` |
-| Original volume and data kept | `docker_examrush_pgdata` kept, backup taken | `docker_examrush_pgdata` kept, backup taken |
+| `deploy_smoke.py` | 25/25 | 25/25 |
+| Persistence | Exam 8 readable after restarting PostgreSQL | Exam 13 readable after `up -d --force-recreate`, same volume `examrush-omar-db_examrush_pgdata_remote` |
+| HTTPS URL for frontend testing | Not run | 25/25 through a Cloudflare quick tunnel, `COOKIE_SECURE=true` |
+| Original volume | `docker_examrush_pgdata` kept | `docker_examrush_pgdata` kept |
 
-Not covered: the Gemini key was not configured, so `/api/chatbot` was only checked for its 503 response.
+Not covered: no Gemini key was configured, so `/api/chatbot` was only checked for its 503 response. Backups were taken but not restored. The tests ran on the VMs above, not on the team's Kubernetes VMs.
