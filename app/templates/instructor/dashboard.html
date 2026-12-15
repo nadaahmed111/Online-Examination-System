@@ -180,8 +180,21 @@ Instructor Dashboard | Online Examination System
                    min="1" step="1" required>
         </div>
 
+        <div class="form-group">
+            <label for="examQuestionCount">
+                Number of Questions
+            </label>
+            <input id="examQuestionCount"
+                   type="number"
+                   min="1"
+                   max="200"
+                   step="1"
+                   placeholder="Enter number of questions"
+                   required>
+        </div>
+
         <button class="btn btn-primary" type="submit">
-            Create Exam
+            Create Exam &amp; Continue
         </button>
 
         <p id="createExamMessage" role="status"></p>
@@ -248,6 +261,22 @@ Instructor Dashboard | Online Examination System
                 class="btn btn-secondary" type="button">
             Cancel
         </button>
+    </div>
+
+    <div id="questionProgressSection"
+         class="question-progress-section" hidden>
+
+        <div class="question-progress-label">
+            <span>Exam Progress</span>
+            <span id="questionProgressText">0 of 0 saved</span>
+        </div>
+
+        <progress id="questionProgressBar"
+                  class="question-progress-bar"
+                  aria-label="Exam question progress"
+                  value="0" max="100">
+        </progress>
+
     </div>
 
     <form id="questionForm" class="management-form">

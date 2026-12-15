@@ -200,14 +200,13 @@ async function api(path, method = "GET", body) {
 // Login and Logout Functions
 // ========================================
 
-async function login(email, password, role) {
+async function login(email, password) {
 
     await refreshCsrf();
 
     await api("/login", "POST", {
         email,
-        password,
-        role
+        password
     });
 
     csrfToken = undefined;
@@ -274,6 +273,7 @@ function initializeLogin() {
 
     const button = $("loginButton");
     const message = $("loginMessage");
+    const originalButtonContent = button.innerHTML;
 
     form.addEventListener("submit", async event => {
 
@@ -281,7 +281,6 @@ function initializeLogin() {
 
         const email = $("email").value.trim();
         const password = $("password").value;
-        const role = $("role").value;
 
         button.disabled = true;
         button.textContent = "Signing in...";
@@ -289,11 +288,7 @@ function initializeLogin() {
 
         try {
 
-            const user = await login(
-                email,
-                password,
-                role
-            );
+            const user = await login(email, password);
 
             if (user.role === "instructor") {
 
@@ -319,7 +314,7 @@ function initializeLogin() {
         } finally {
 
             button.disabled = false;
-            button.textContent = "Sign In";
+            button.innerHTML = originalButtonContent;
         }
 
     });
@@ -503,11 +498,16 @@ async function loadInstructorDashboard() {
 
                 button.textContent = "Manage";
 
-                button.addEventListener("click", () => {
+                button.addEventListener("click", async () => {
 
-                    if (!managementBusy) {
-                        loadExamDetails(exam.exam_id);
-                    }
+                    if (managementBusy) return;
+
+                    await loadExamDetails(exam.exam_id);
+
+                    $("examManagementSection").scrollIntoView({
+                        behavior: "smooth",
+                        block: "start"
+                    });
 
                 });
 
@@ -574,6 +574,23 @@ function initializeCreateExam() {
         const button =
             form.querySelector('button[type="submit"]');
 
+        const totalQuestions =
+            Number($("examQuestionCount").value);
+
+        if (!Number.isInteger(totalQuestions) ||
+            totalQuestions < 1 ||
+            totalQuestions > 200) {
+
+            showMessage(
+                "createExamMessage",
+                "Enter between 1 and 200 questions."
+            );
+
+            return;
+        }
+
+        let createdExamId = null;
+
         const body = {
 
             title: $("examTitle").value.trim(),
@@ -609,6 +626,12 @@ function initializeCreateExam() {
 
             await loadExamDetails(result.exam_id);
 
+            if (selectedExamId === result.exam_id &&
+                selectedExam?.status === "draft") {
+
+                createdExamId = result.exam_id;
+            }
+
             showMessage(
                 "examManagementMessage",
                 "Exam created successfully."
@@ -623,6 +646,16 @@ function initializeCreateExam() {
             button.textContent = originalLabel;
             button.disabled = false;
             managementBusy = false;
+
+            if (createdExamId !== null &&
+                selectedExamId === createdExamId) {
+
+                batchTotal = totalQuestions;
+                batchCurrent = 1;
+                batchExamId = createdExamId;
+
+                openQuestionForm();
+            }
         }
 
     });
@@ -841,6 +874,11 @@ function renderQuestions(questions, isDraft) {
 // Open Add / Edit Question Form
 // ========================================
 
+
+let batchTotal = 0;
+let batchCurrent = 0;
+let batchExamId = null;
+
 function openQuestionForm(question = null) {
 
     if (managementBusy ||
@@ -851,8 +889,50 @@ function openQuestionForm(question = null) {
     editingQuestionId =
         question ? question.question_id : null;
 
+    if (question) {
+        batchTotal = 0;
+        batchCurrent = 0;
+        batchExamId = null;
+    }
+
+    const inBatch = !question &&
+        batchTotal > 0 &&
+        batchExamId === selectedExamId;
+
+    $("questionProgressSection").hidden = !inBatch;
+
+    if (inBatch) {
+
+        const saved = batchCurrent - 1;
+
+        $("questionProgressText").textContent =
+            `${saved} of ${batchTotal} questions saved`;
+
+        $("questionProgressBar").max = batchTotal;
+        $("questionProgressBar").value = saved;
+    }
+
     $("questionFormTitle").textContent =
-        question ? "Edit Question" : "Add Question";
+        question ? "Edit Question" :
+        inBatch ? `Question ${batchCurrent} of ${batchTotal}` :
+        "Add Question";
+
+    $("questionForm").querySelector(
+        'button[type="submit"]'
+    ).textContent =
+        question ? "Save Changes" :
+        inBatch && batchCurrent < batchTotal
+            ? "Save & Next" : "Save & Finish";
+
+    [
+        "questionText", "optionA", "optionB",
+        "optionC", "optionD", "questionTopic",
+        "questionDifficulty", "questionExplanation"
+    ].forEach(id => {
+        $(id).value = "";
+    });
+
+    $("correctAnswer").value = "A";
 
     if (question) {
 
@@ -901,6 +981,28 @@ function initializeQuestionForm() {
 
     $("addQuestionButton").addEventListener("click", () => {
 
+        if (managementBusy ||
+            selectedExam?.status !== "draft") return;
+
+        const input = window.prompt(
+            "How many questions would you like to add?",
+            "1"
+        );
+
+        if (input === null) return;
+
+        const total = Number(input);
+
+        if (!Number.isInteger(total) ||
+            total < 1 || total > 200) {
+            window.alert("Enter a number between 1 and 200.");
+            return;
+        }
+
+        batchTotal = total;
+        batchCurrent = 1;
+        batchExamId = selectedExamId;
+
         openQuestionForm();
 
     });
@@ -912,6 +1014,10 @@ function initializeQuestionForm() {
         $("questionFormSection").hidden = true;
 
         editingQuestionId = null;
+
+        batchTotal = 0;
+        batchCurrent = 0;
+        batchExamId = null;
 
         form.reset();
     });
@@ -928,6 +1034,12 @@ function initializeQuestionForm() {
 
         const examId = selectedExamId;
         const questionId = editingQuestionId;
+
+        let openNext = false;
+
+        const inBatch = questionId === null &&
+            batchTotal > 0 &&
+            batchExamId === examId;
 
         const body = {
 
@@ -988,10 +1100,30 @@ function initializeQuestionForm() {
 
             await loadExamDetails(examId);
 
-            showMessage(
-                "examManagementMessage",
-                "Question saved successfully."
-            );
+            if (inBatch &&
+                batchCurrent < batchTotal &&
+                selectedExamId === examId &&
+                selectedExam?.status === "draft") {
+
+                batchCurrent++;
+                openNext = true;
+
+                showMessage(
+                    "examManagementMessage",
+                    `Question ${batchCurrent - 1} saved successfully.`
+                );
+
+            } else {
+
+                batchTotal = 0;
+                batchCurrent = 0;
+                batchExamId = null;
+
+                showMessage(
+                    "examManagementMessage",
+                    "Question saved successfully."
+                );
+            }
 
         } catch (error) {
 
@@ -1002,6 +1134,10 @@ function initializeQuestionForm() {
             button.textContent = originalLabel;
             button.disabled = false;
             managementBusy = false;
+
+            if (openNext) {
+                openQuestionForm();
+            }
         }
 
     });

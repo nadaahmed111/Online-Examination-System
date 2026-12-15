@@ -112,46 +112,64 @@ def role_required(role):
 
 @app.route("/login", methods=["POST"])
 def login():
-    data = request.get_json(silent=True) or request.form
+    data = request.get_json(silent=True)
+
+    if data is None:
+        data = request.form
+
+    if not hasattr(data, "get"):
+        return jsonify({"error": "Invalid login details"}), 400
 
     email = data.get("email")
     password = data.get("password")
-    role = data.get("role")
 
     if not all(isinstance(v, str) and v
-               for v in (email, password, role)):
+               for v in (email, password)):
         return jsonify({"error": "Missing login details"}), 400
 
-    if role not in ("student", "instructor"):
-        return jsonify({"error": "Invalid role"}), 400
+    email = email.strip()
+
+    if not email:
+        return jsonify({"error": "Missing login details"}), 400
 
     with get_db_connection() as conn:
         with conn.cursor() as cur:
 
-            if role == "student":
-                cur.execute("""
-                    SELECT student_id, student_name, password_hash
-                    FROM students
-                    WHERE email = %s
-                """, (email,))
+            cur.execute("""
+                SELECT student_id, student_name,
+                       password_hash, 'student' AS role
+                FROM students
+                WHERE email = %s
 
-            else:
-                cur.execute("""
-                    SELECT instructor_id, instructor_name, password_hash
-                    FROM instructors
-                    WHERE email = %s
-                """, (email,))
+                UNION ALL
 
-            user = cur.fetchone()
+                SELECT instructor_id::text, instructor_name,
+                       password_hash, 'instructor' AS role
+                FROM instructors
+                WHERE email = %s
+            """, (email, email))
 
-    if not user or not user[2]:
+            users = cur.fetchall()
+
+    if len(users) != 1:
+        return jsonify({"error": "Invalid credentials"}), 401
+
+    user = users[0]
+
+    if not user[2]:
         return jsonify({"error": "Invalid credentials"}), 401
 
     if not check_password_hash(user[2], password):
         return jsonify({"error": "Invalid credentials"}), 401
 
+    role = user[3]
+
     session.clear()
-    session["user_id"] = user[0]
+
+    session["user_id"] = (
+        int(user[0]) if role == "instructor" else user[0]
+    )
+
     session["username"] = user[1]
     session["role"] = role
 
