@@ -178,6 +178,8 @@ document.addEventListener("DOMContentLoaded", () => {
         messages.appendChild(message);
 
         scrollToBottom();
+
+        return message;
     }
 
 
@@ -354,7 +356,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         showError();
 
-        addMessage(text, "user");
+        const userMessage = addMessage(text, "user");
 
         input.value = "";
 
@@ -384,9 +386,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
+            userMessage.remove();
+
+            input.value = text;
+
             showError(
                 "The assistant is temporarily unavailable. " +
-                "Please try again later."
+                "Your message has been restored. "
+                + "Please try sending it again later."
             );
 
         } finally {
