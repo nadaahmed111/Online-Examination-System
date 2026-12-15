@@ -32,7 +32,7 @@ Request body:
 
 The implementation reuses the existing frontend API helper for session authentication and CSRF protection.
 
-Mock mode remains enabled until the AI frontend and backend branches are combined.
+Mock mode is now disabled on the integration branch. The UI sends authenticated requests to the real endpoint, with a 500-character limit matching backend validation. Live integration testing remains pending.
 
 ## 3. Chatbot Scope
 

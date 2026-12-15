@@ -11,7 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Development mode:
     // Change to false when the backend is ready.
 
-    const MOCK_MODE = true;
+    const MOCK_MODE = false;
 
     const toggle = document.getElementById("chatbotToggle");
     const chatWindow = document.getElementById("chatbotWindow");
@@ -341,10 +341,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (!text || busy) return;
 
-        if (text.length > 1000) {
+        if (text.length > 500) {
 
             showError(
-                "Please keep your message under 1000 characters."
+                "Please keep your message at 500 characters or fewer."
             );
 
             return;

@@ -16,6 +16,32 @@ app.config.update(
 csrf = CSRFProtect(app)
 
 
+from ai.rate_limit import allow_request
+
+@app.route('/api/chatbot', methods=['POST'])
+def chatbot_endpoint():
+    from ai.chatbot import answer
+    if 'user_id' not in session:
+        return jsonify(success=False, error='Login required'), 401
+    role = session.get('role')
+    if role not in ('student', 'instructor'):
+        return jsonify(success=False, error='Access denied'), 403
+    data = request.get_json(silent=True)
+    message = data.get('message') if isinstance(data, dict) else None
+    if not isinstance(message, str) or not message.strip() or len(message) > 500:
+        return jsonify(success=False, error='Enter a message of 1–500 characters.'), 400
+    if not allow_request((role, session['user_id'])):
+        return jsonify(success=False, error='Too many requests. Please try again shortly.'), 429
+    try:
+        response = jsonify(success=True, response=answer(message, role))
+        response.headers['Cache-Control'] = 'no-store'
+        return response
+    except Exception:
+        app.logger.warning('OES assistant provider unavailable')
+        return jsonify(success=False, error='The assistant is temporarily unavailable.'), 503
+
+
+
 @app.errorhandler(CSRFError)
 def handle_csrf_error(error):
     return jsonify({
