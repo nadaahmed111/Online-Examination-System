@@ -200,14 +200,13 @@ async function api(path, method = "GET", body) {
 // Login and Logout Functions
 // ========================================
 
-async function login(email, password, role) {
+async function login(email, password) {
 
     await refreshCsrf();
 
     await api("/login", "POST", {
         email,
-        password,
-        role
+        password
     });
 
     csrfToken = undefined;
@@ -274,6 +273,7 @@ function initializeLogin() {
 
     const button = $("loginButton");
     const message = $("loginMessage");
+    const originalButtonContent = button.innerHTML;
 
     form.addEventListener("submit", async event => {
 
@@ -281,7 +281,6 @@ function initializeLogin() {
 
         const email = $("email").value.trim();
         const password = $("password").value;
-        const role = $("role").value;
 
         button.disabled = true;
         button.textContent = "Signing in...";
@@ -289,11 +288,7 @@ function initializeLogin() {
 
         try {
 
-            const user = await login(
-                email,
-                password,
-                role
-            );
+            const user = await login(email, password);
 
             if (user.role === "instructor") {
 
@@ -319,7 +314,7 @@ function initializeLogin() {
         } finally {
 
             button.disabled = false;
-            button.textContent = "Sign In";
+            button.innerHTML = originalButtonContent;
         }
 
     });
@@ -503,11 +498,16 @@ async function loadInstructorDashboard() {
 
                 button.textContent = "Manage";
 
-                button.addEventListener("click", () => {
+                button.addEventListener("click", async () => {
 
-                    if (!managementBusy) {
-                        loadExamDetails(exam.exam_id);
-                    }
+                    if (managementBusy) return;
+
+                    await loadExamDetails(exam.exam_id);
+
+                    $("examManagementSection").scrollIntoView({
+                        behavior: "smooth",
+                        block: "start"
+                    });
 
                 });
 
@@ -574,6 +574,23 @@ function initializeCreateExam() {
         const button =
             form.querySelector('button[type="submit"]');
 
+        const totalQuestions =
+            Number($("examQuestionCount").value);
+
+        if (!Number.isInteger(totalQuestions) ||
+            totalQuestions < 1 ||
+            totalQuestions > 200) {
+
+            showMessage(
+                "createExamMessage",
+                "Enter between 1 and 200 questions."
+            );
+
+            return;
+        }
+
+        let createdExamId = null;
+
         const body = {
 
             title: $("examTitle").value.trim(),
@@ -582,7 +599,9 @@ function initializeCreateExam() {
                 $("examDescription").value.trim(),
 
             duration_minutes:
-                Number($("examDuration").value)
+                Number($("examDuration").value),
+
+            required_questions: totalQuestions
         };
 
         managementBusy = true;
@@ -609,6 +628,12 @@ function initializeCreateExam() {
 
             await loadExamDetails(result.exam_id);
 
+            if (selectedExamId === result.exam_id &&
+                selectedExam?.status === "draft") {
+
+                createdExamId = result.exam_id;
+            }
+
             showMessage(
                 "examManagementMessage",
                 "Exam created successfully."
@@ -623,6 +648,16 @@ function initializeCreateExam() {
             button.textContent = originalLabel;
             button.disabled = false;
             managementBusy = false;
+
+            if (createdExamId !== null &&
+                selectedExamId === createdExamId) {
+
+                batchTotal = totalQuestions;
+                batchCurrent = 1;
+                batchExamId = createdExamId;
+
+                openQuestionForm();
+            }
         }
 
     });
@@ -641,6 +676,7 @@ async function loadExamDetails(examId) {
 
     selectedExamId = examId;
     selectedExam = null;
+    savedExamQuestions = [];
 
     $("createExamSection").hidden = true;
     $("questionFormSection").hidden = true;
@@ -673,6 +709,7 @@ async function loadExamDetails(examId) {
         if (request !== detailsRequest) return;
 
         selectedExam = exam;
+        savedExamQuestions = questions;
 
         $("selectedExamTitle").textContent =
             exam.title;
@@ -695,8 +732,47 @@ async function loadExamDetails(examId) {
 
         $("publishExamButton").hidden = !isDraft;
 
-        $("publishExamButton").disabled =
-            questions.length === 0;
+        const required = exam.required_questions;
+        const completed = exam.question_count;
+
+        $("addQuestionButton").textContent =
+            required == null
+                ? "+ Add Question"
+                : completed === 0
+                    ? "Start Adding Questions"
+                    : "Resume Exam";
+
+        const isComplete = required == null
+            ? completed > 0
+            : completed === required;
+
+        $("publishExamButton").disabled = !isComplete;
+
+        const readyForReview =
+            isDraft && required != null && isComplete;
+
+        $("examReviewHeading").textContent =
+            readyForReview ? "Final Exam Review" : "Exam Questions";
+
+        $("examReviewMessage").hidden = !readyForReview;
+
+        $("examReviewMessage").textContent =
+            readyForReview
+                ? `All ${required} questions are saved. Review your questions and correct answers before publishing.`
+                : "";
+
+        $("publishExamButton").title = isComplete
+            ? "Publish Exam"
+            : "Complete all required questions before publishing.";
+
+        $("addQuestionButton").hidden =
+            !isDraft ||
+            (required != null && completed >= required);
+
+        $("selectedExamQuestionCount").textContent =
+            required == null
+                ? completed
+                : `${completed} / ${required}`;
 
         $("closeExamButton").hidden =
             exam.status !== "published";
@@ -841,7 +917,13 @@ function renderQuestions(questions, isDraft) {
 // Open Add / Edit Question Form
 // ========================================
 
-function openQuestionForm(question = null) {
+
+let savedExamQuestions = [];
+let batchTotal = 0;
+let batchCurrent = 0;
+let batchExamId = null;
+
+function openQuestionForm(question = null, wizard = false) {
 
     if (managementBusy ||
         selectedExam?.status !== "draft") return;
@@ -851,8 +933,59 @@ function openQuestionForm(question = null) {
     editingQuestionId =
         question ? question.question_id : null;
 
+    if (question && !wizard) {
+        batchTotal = 0;
+        batchCurrent = 0;
+        batchExamId = null;
+    }
+
+    const inBatch = (!question || wizard) &&
+        batchTotal > 0 &&
+        batchExamId === selectedExamId;
+
+    $("questionProgressSection").hidden = !inBatch;
+
+    $("previousQuestionButton").hidden =
+        !inBatch ||
+        selectedExam.required_questions == null ||
+        batchCurrent <= 1;
+
+    if (inBatch) {
+
+        const saved = selectedExam.required_questions != null
+            ? Number(selectedExam.completed_questions)
+            : batchCurrent - 1;
+
+        $("questionProgressText").textContent =
+            `${saved} of ${batchTotal} questions saved`;
+
+        $("questionProgressBar").max = batchTotal;
+        $("questionProgressBar").value = saved;
+    }
+
     $("questionFormTitle").textContent =
-        question ? "Edit Question" : "Add Question";
+        inBatch ? `Question ${batchCurrent} of ${batchTotal}` :
+        question ? "Edit Question" :
+        "Add Question";
+
+    $("saveExitButton").hidden =
+        !inBatch || selectedExam.required_questions == null;
+
+    $("saveNextButton").textContent =
+        inBatch
+            ? (batchCurrent < batchTotal
+                ? "Save & Next" : "Save & Review")
+            : question ? "Save Changes" : "Save & Finish";
+
+    [
+        "questionText", "optionA", "optionB",
+        "optionC", "optionD", "questionTopic",
+        "questionDifficulty", "questionExplanation"
+    ].forEach(id => {
+        $(id).value = "";
+    });
+
+    $("correctAnswer").value = "A";
 
     if (question) {
 
@@ -901,7 +1034,65 @@ function initializeQuestionForm() {
 
     $("addQuestionButton").addEventListener("click", () => {
 
+        if (managementBusy ||
+            selectedExam?.status !== "draft") return;
+
+        if (selectedExam.required_questions != null) {
+
+            const required =
+                Number(selectedExam.required_questions);
+
+            const completed =
+                Number(selectedExam.completed_questions);
+
+            if (completed >= required) return;
+
+            batchTotal = required;
+            batchCurrent = completed + 1;
+            batchExamId = selectedExamId;
+
+            openQuestionForm();
+            return;
+        }
+
+        const input = window.prompt(
+            "How many questions would you like to add?",
+            "1"
+        );
+
+        if (input === null) return;
+
+        const total = Number(input);
+
+        if (!Number.isInteger(total) ||
+            total < 1 || total > 200) {
+            window.alert("Enter a number between 1 and 200.");
+            return;
+        }
+
+        batchTotal = total;
+        batchCurrent = 1;
+        batchExamId = selectedExamId;
+
         openQuestionForm();
+
+    });
+
+    $("previousQuestionButton").addEventListener("click", () => {
+
+        if (managementBusy || batchCurrent <= 1) return;
+
+        const previous = savedExamQuestions[batchCurrent - 2];
+
+        if (!previous) return;
+
+        if (!window.confirm(
+            "Return to the previous question? Unsaved changes will be discarded."
+        )) return;
+
+        batchCurrent--;
+
+        openQuestionForm(previous, true);
 
     });
 
@@ -912,6 +1103,10 @@ function initializeQuestionForm() {
         $("questionFormSection").hidden = true;
 
         editingQuestionId = null;
+
+        batchTotal = 0;
+        batchCurrent = 0;
+        batchExamId = null;
 
         form.reset();
     });
@@ -924,10 +1119,18 @@ function initializeQuestionForm() {
             selectedExam?.status !== "draft") return;
 
         const button =
-            form.querySelector('button[type="submit"]');
+            event.submitter || $("saveNextButton");
+
+        const saveAndExit =
+            button.id === "saveExitButton";
 
         const examId = selectedExamId;
         const questionId = editingQuestionId;
+
+        let openNext = false;
+
+        const inBatch = batchTotal > 0 &&
+            batchExamId === examId;
 
         const body = {
 
@@ -954,7 +1157,8 @@ function initializeQuestionForm() {
         if (!body.topic) delete body.topic;
 
         managementBusy = true;
-        button.disabled = true;
+        $("saveNextButton").disabled = true;
+        $("saveExitButton").disabled = true;
 
         const originalLabel = button.textContent;
         button.textContent = "Saving question...";
@@ -988,10 +1192,35 @@ function initializeQuestionForm() {
 
             await loadExamDetails(examId);
 
-            showMessage(
-                "examManagementMessage",
-                "Question saved successfully."
-            );
+            if (!saveAndExit && inBatch &&
+                batchCurrent < batchTotal &&
+                selectedExamId === examId &&
+                selectedExam?.status === "draft") {
+
+                batchCurrent++;
+                openNext = true;
+
+                showMessage(
+                    "examManagementMessage",
+                    `Question ${batchCurrent - 1} saved successfully.`
+                );
+
+            } else {
+
+                batchTotal = 0;
+                batchCurrent = 0;
+                batchExamId = null;
+
+                showMessage(
+                    "examManagementMessage",
+                    selectedExam?.required_questions != null &&
+                    selectedExam.question_count === selectedExam.required_questions
+                        ? "All questions completed. Your exam is ready for review."
+                        : saveAndExit
+                            ? "Progress saved. You can resume this exam later."
+                            : "Question saved successfully."
+                );
+            }
 
         } catch (error) {
 
@@ -1000,8 +1229,25 @@ function initializeQuestionForm() {
         } finally {
 
             button.textContent = originalLabel;
-            button.disabled = false;
+            $("saveNextButton").disabled = false;
+            $("saveExitButton").disabled = false;
             managementBusy = false;
+
+            if (!openNext && $("questionFormSection").hidden) {
+                $("examManagementSection").scrollIntoView({
+                    behavior: "smooth",
+                    block: "start"
+                });
+            }
+
+            if (openNext) {
+                const nextQuestion =
+                    selectedExam.required_questions != null
+                        ? savedExamQuestions[batchCurrent - 1] || null
+                        : null;
+
+                openQuestionForm(nextQuestion, true);
+            }
         }
 
     });
@@ -1211,5 +1457,121 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
     });
+
+});
+/* Login Password Visibility */
+
+document.addEventListener("DOMContentLoaded", () => {
+    const passwordInput = document.getElementById("password");
+    const togglePassword = document.getElementById("togglePassword");
+
+    if (!passwordInput || !togglePassword) {
+        return;
+    }
+
+    togglePassword.addEventListener("click", () => {
+        const isHidden = passwordInput.type === "password";
+
+        passwordInput.type = isHidden ? "text" : "password";
+
+        togglePassword.textContent = isHidden ? "Hide" : "Show";
+
+        togglePassword.setAttribute(
+            "aria-label",
+            isHidden ? "Hide password" : "Show password"
+        );
+
+        togglePassword.setAttribute(
+            "aria-pressed",
+            String(isHidden)
+        );
+    });
+});
+
+// ========================================
+// OES Active Sidebar Navigation
+// ========================================
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    const navLinks = document.querySelectorAll(
+        ".oes-sidebar .sidebar-nav a.nav-link"
+    );
+
+    if (!navLinks.length) return;
+
+    function setActiveLink(selectedLink) {
+
+        navLinks.forEach(link => {
+
+            link.classList.remove("active");
+            link.removeAttribute("aria-current");
+
+        });
+
+        if (selectedLink) {
+
+            selectedLink.classList.add("active");
+            selectedLink.setAttribute(
+                "aria-current",
+                "location"
+            );
+
+        }
+    }
+
+    function updateActiveNavigation() {
+
+        const currentHash = window.location.hash;
+
+        const matchingLink = Array.from(navLinks).find(link => {
+
+            const linkURL = new URL(
+                link.href,
+                window.location.origin
+            );
+
+            return (
+                linkURL.pathname === window.location.pathname &&
+                linkURL.hash === currentHash
+            );
+
+        });
+
+        setActiveLink(matchingLink || navLinks[0]);
+    }
+
+    navLinks.forEach(link => {
+
+        link.addEventListener("click", event => {
+
+            if (
+                link.classList.contains("disabled") ||
+                link.getAttribute("aria-disabled") === "true"
+            ) {
+                return;
+            }
+
+            if (link.id === "navCreateExam") {
+
+                const section = document.getElementById(
+                    "createExamSection"
+                );
+
+                if (!section || section.hidden) return;
+            }
+
+            setActiveLink(link);
+
+        });
+
+    });
+
+    window.addEventListener(
+        "hashchange",
+        updateActiveNavigation
+    );
+
+    updateActiveNavigation();
 
 });

@@ -57,8 +57,8 @@ def select_topic(message, role):
 COMMON = {
     "greeting": "Hello! I can help you use OES. What would you like to know?",
     "thanks": "You're welcome! Let me know if you need more help with OES.",
-    "login": "Open the login page, enter your registered email and password, select your role, and sign in.",
-    "password": "If you cannot sign in, check your email, password and selected role. Contact your system administrator for account assistance.",
+    "login": "Open the login page and enter your registered email and password. OES automatically identifies your role and opens the appropriate dashboard.",
+    "password": "If you cannot sign in, check your registered email and password. Your role is detected automatically. Contact your system administrator for account assistance.",
     "logout": "Use the logout option in your dashboard to end your session.",
     "clarify": "Could you clarify what you want to do in OES? I can guide you through the features available to your role.",
 }

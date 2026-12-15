@@ -1,7 +1,7 @@
 # Chatbot UI Implementation
 
-**Developer:** Khadija Ghanem  
-**Branch:** feature/ai-chatbot-ui  
+**Developer:** Khadija Ghanem
+**Branch:** feature/ai-chatbot-ui
 **Date:** December 14, 2026
 
 ## 1. Implementation

@@ -2,7 +2,7 @@
 {% extends "dashboard_layout.html" %}
 
 {% block title %}
-Student Dashboard | ExamRush
+Student Dashboard | Online Examination System
 {% endblock %}
 
 {% set role = "student" %}
@@ -21,24 +21,100 @@ Student Dashboard | ExamRush
 
 <section class="stats-grid">
 
-    <div class="card stat-card">
-        <p>Available Exams</p>
+    <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
+            <p>Available Exams</p>
+
+            <span class="oes-stat-icon tone-indigo">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>
+                </svg>
+            </span>
+
+        </div>
+
         <h2 id="studentAvailableExams">—</h2>
+
     </div>
 
-    <div class="card stat-card">
-        <p>Completed Exams</p>
+    <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
+            <p>Completed Exams</p>
+
+            <span class="oes-stat-icon tone-blue">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>
+                </svg>
+            </span>
+
+        </div>
+
         <h2 id="studentCompletedExams">—</h2>
+
     </div>
 
-    <div class="card stat-card">
-        <p>Average Score</p>
+    <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
+            <p>Average Score</p>
+
+            <span class="oes-stat-icon tone-amber">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <path d="M3 3v18h18M8 17v-5M13 17V8M18 17V4"/>
+                </svg>
+            </span>
+
+        </div>
+
         <h2 id="studentAverageScore">—</h2>
+
     </div>
 
-    <div class="card stat-card">
-        <p>Passed Exams</p>
+    <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
+            <p>Passed Exams</p>
+
+            <span class="oes-stat-icon tone-green">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <circle cx="12" cy="9" r="6"/><path d="M8 14l-2 7 6-3 6 3-2-7"/>
+                </svg>
+            </span>
+
+        </div>
+
         <h2 id="studentPassedExams">—</h2>
+
     </div>
 
 </section>
@@ -116,20 +192,77 @@ Student Dashboard | ExamRush
 
     <div class="stats-grid">
 
-        <div class="card stat-card">
+        <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
             <p>Score</p>
-            <h2 id="examResultScore">—</h2>
+
+            <span class="oes-stat-icon tone-indigo">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <circle cx="12" cy="9" r="6"/><path d="M8 14l-2 7 6-3 6 3-2-7"/>
+                </svg>
+            </span>
+
         </div>
 
-        <div class="card stat-card">
+        <h2 id="examResultScore">—</h2>
+
+    </div>
+
+        <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
             <p>Percentage</p>
-            <h2 id="examResultPercentage">—</h2>
+
+            <span class="oes-stat-icon tone-blue">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <path d="M3 3v18h18M8 17v-5M13 17V8M18 17V4"/>
+                </svg>
+            </span>
+
         </div>
 
-        <div class="card stat-card">
+        <h2 id="examResultPercentage">—</h2>
+
+    </div>
+
+        <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
             <p>Result</p>
-            <h2 id="examResultStatus">—</h2>
+
+            <span class="oes-stat-icon tone-green">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>
+                </svg>
+            </span>
+
         </div>
+
+        <h2 id="examResultStatus">—</h2>
+
+    </div>
 
     </div>
 

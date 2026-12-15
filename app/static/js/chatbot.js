@@ -1,5 +1,5 @@
 // ========================================
-// ExamRush AI Chatbot
+// OES AI Chatbot
 // ========================================
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -116,8 +116,8 @@ document.addEventListener("DOMContentLoaded", () => {
         toggle.setAttribute(
             "aria-label",
             isOpen
-                ? "Close ExamRush assistant"
-                : "Open ExamRush assistant"
+                ? "Close OES assistant"
+                : "Open OES assistant"
         );
 
         if (isOpen) {
@@ -287,7 +287,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         return (
-            "I can help you navigate ExamRush and " +
+            "I can help you navigate the Online Examination System and " +
             "understand its features. I cannot provide " +
             "exam answers, confidential information " +
             "or assistance with unrelated topics. " +
@@ -433,7 +433,7 @@ document.addEventListener("DOMContentLoaded", () => {
         setBusy(false);
 
         addMessage(
-            "Hi! I'm your ExamRush assistant. " +
+            "Hi! I'm your OES assistant. " +
             "I can help you navigate the platform " +
             "and understand its features. " +
             "How can I help you today?",

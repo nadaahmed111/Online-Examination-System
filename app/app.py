@@ -111,46 +111,64 @@ def role_required(role):
 
 @app.route("/login", methods=["POST"])
 def login():
-    data = request.get_json(silent=True) or request.form
+    data = request.get_json(silent=True)
+
+    if data is None:
+        data = request.form
+
+    if not hasattr(data, "get"):
+        return jsonify({"error": "Invalid login details"}), 400
 
     email = data.get("email")
     password = data.get("password")
-    role = data.get("role")
 
     if not all(isinstance(v, str) and v
-               for v in (email, password, role)):
+               for v in (email, password)):
         return jsonify({"error": "Missing login details"}), 400
 
-    if role not in ("student", "instructor"):
-        return jsonify({"error": "Invalid role"}), 400
+    email = email.strip()
+
+    if not email:
+        return jsonify({"error": "Missing login details"}), 400
 
     with get_db_connection() as conn:
         with conn.cursor() as cur:
 
-            if role == "student":
-                cur.execute("""
-                    SELECT student_id, student_name, password_hash
-                    FROM students
-                    WHERE email = %s
-                """, (email,))
+            cur.execute("""
+                SELECT student_id, student_name,
+                       password_hash, 'student' AS role
+                FROM students
+                WHERE email = %s
 
-            else:
-                cur.execute("""
-                    SELECT instructor_id, instructor_name, password_hash
-                    FROM instructors
-                    WHERE email = %s
-                """, (email,))
+                UNION ALL
 
-            user = cur.fetchone()
+                SELECT instructor_id::text, instructor_name,
+                       password_hash, 'instructor' AS role
+                FROM instructors
+                WHERE email = %s
+            """, (email, email))
 
-    if not user or not user[2]:
+            users = cur.fetchall()
+
+    if len(users) != 1:
+        return jsonify({"error": "Invalid credentials"}), 401
+
+    user = users[0]
+
+    if not user[2]:
         return jsonify({"error": "Invalid credentials"}), 401
 
     if not check_password_hash(user[2], password):
         return jsonify({"error": "Invalid credentials"}), 401
 
+    role = user[3]
+
     session.clear()
-    session["user_id"] = user[0]
+
+    session["user_id"] = (
+        int(user[0]) if role == "instructor" else user[0]
+    )
+
     session["username"] = user[1]
     session["role"] = role
 
@@ -186,7 +204,10 @@ def instructor_exams():
     with get_db_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("""
-                SELECT exam_id, title, status, duration_minutes
+                SELECT exam_id, title, status, duration_minutes,
+                       required_questions,
+                       (SELECT COUNT(*) FROM questions q
+                        WHERE q.exam_id = exams.exam_id)
                 FROM exams
                 WHERE instructor_id = %s
                 ORDER BY exam_id DESC
@@ -199,7 +220,9 @@ def instructor_exams():
             "exam_id": e[0],
             "title": e[1],
             "status": e[2],
-            "duration_minutes": e[3]
+            "duration_minutes": e[3],
+            "required_questions": e[4],
+            "question_count": e[5]
         }
         for e in exams
     ])
@@ -219,7 +242,8 @@ def instructor_exam_details(exam_id):
                        e.is_published,
                        (SELECT COUNT(*)
                         FROM questions q
-                        WHERE q.exam_id = e.exam_id)
+                        WHERE q.exam_id = e.exam_id),
+                       e.required_questions
                 FROM exams e
                 WHERE e.exam_id = %s
                 AND e.instructor_id = %s
@@ -237,7 +261,17 @@ def instructor_exam_details(exam_id):
         "duration_minutes": exam[3],
         "status": exam[4],
         "is_published": exam[5],
-        "question_count": exam[6]
+        "question_count": exam[6],
+        "required_questions": exam[7],
+        "completed_questions": exam[6],
+        "remaining_questions": (
+            max(0, exam[7] - exam[6])
+            if exam[7] is not None else None
+        ),
+        "progress_percentage": (
+            min(100, round(exam[6] / exam[7] * 100, 2))
+            if exam[7] else None
+        )
     }), 200
 
 @app.route("/instructor/exams/<int:exam_id>/questions",
@@ -346,7 +380,7 @@ def student_results():
             "exam": r[1],
             "score": r[2],
             "total_questions": r[3],
-            "submitted_at": r[4]
+            "submitted_at": r[4].isoformat() if r[4] else None
         }
         for r in results
     ])
@@ -362,6 +396,10 @@ def create_exam():
     title = data.get("title")
     description = data.get("description", "")
     duration = data.get("duration_minutes")
+    required_questions = data.get("required_questions")
+
+    if type(required_questions) is not int or not 1 <= required_questions <= 200:
+        return jsonify({"error": "Question count must be between 1 and 200"}), 400
 
     if not isinstance(title, str) or not title.strip():
         return jsonify({"error": "Title is required"}), 400
@@ -384,14 +422,15 @@ def create_exam():
                 cur.execute("""
                     INSERT INTO exams
                     (title, description, instructor_id,
-                     duration_minutes, status, is_published)
-                    VALUES (%s, %s, %s, %s, 'draft', FALSE)
+                     duration_minutes, required_questions, status, is_published)
+                    VALUES (%s, %s, %s, %s, %s, 'draft', FALSE)
                     RETURNING exam_id
                 """, (
                     title,
                     description,
                     session["user_id"],
-                    duration
+                    duration,
+                    required_questions
                 ))
 
                 exam_id = cur.fetchone()[0]
@@ -406,6 +445,8 @@ def create_exam():
         "exam_id": exam_id,
         "title": title,
         "duration_minutes": duration,
+        "required_questions": required_questions,
+        "question_count": 0,
         "status": "draft"
     }), 201
 @app.route("/instructor/exams/<int:exam_id>/questions",
@@ -458,7 +499,7 @@ def add_question(exam_id):
             with conn.cursor() as cur:
 
                 cur.execute("""
-                    SELECT status
+                    SELECT status, required_questions
                     FROM exams
                     WHERE exam_id = %s
                     AND instructor_id = %s
@@ -492,6 +533,18 @@ def add_question(exam_id):
                     }), 409
 
                 cur.execute("""
+                    SELECT COUNT(*) FROM questions
+                    WHERE exam_id = %s
+                """, (exam_id,))
+
+                question_count = cur.fetchone()[0]
+
+                if exam[1] is not None and question_count >= exam[1]:
+                    return jsonify({
+                        "error": "Required question count already reached"
+                    }), 409
+
+                cur.execute("""
                     INSERT INTO questions
                     (exam_id, question_text,
                      option_a, option_b, option_c, option_d,
@@ -522,7 +575,9 @@ def add_question(exam_id):
     return jsonify({
         "message": "Question added successfully",
         "question_id": question_id,
-        "exam_id": exam_id
+        "exam_id": exam_id,
+        "question_count": question_count + 1,
+        "required_questions": exam[1]
     }), 201
 @app.route(
     "/instructor/exams/<int:exam_id>/questions/<int:question_id>",
@@ -720,7 +775,7 @@ def publish_exam(exam_id):
         with conn.cursor() as cur:
 
             cur.execute("""
-                SELECT status, duration_minutes
+                SELECT status, duration_minutes, required_questions
                 FROM exams
                 WHERE exam_id = %s
                 AND instructor_id = %s
@@ -751,6 +806,13 @@ def publish_exam(exam_id):
             """, (exam_id,))
 
             question_count = cur.fetchone()[0]
+
+            if exam[2] is not None and question_count != exam[2]:
+                return jsonify({
+                    "error": "Required question count is not completed",
+                    "required_questions": exam[2],
+                    "question_count": question_count
+                }), 409
 
             if question_count == 0:
                 return jsonify({
@@ -853,7 +915,7 @@ def exam_submissions(exam_id):
             "score": r[3],
             "total_questions": r[4],
             "percentage": round(r[3] / r[4] * 100, 2),
-            "submitted_at": r[5]
+            "submitted_at": r[5].isoformat() if r[5] else None
         }
         for r in results
     ]), 200
