@@ -221,7 +221,17 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
-
 # Local Kubernetes credentials (never commit real Secret manifests)
 /k8s/secret.yaml
 /k8s/*.secret.yaml
+
+# Local deployment credentials
+/docker/.env
+/docker/.env.app
+/docker/.env.db
+/vm/app.env
+
+# Local database backups taken during deployment tests
+backups/
+*.dump
+*.sql.gz

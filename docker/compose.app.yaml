@@ -1,0 +1,32 @@
+services:
+  app:
+    build:
+      context: ../app
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    environment:
+      DB_HOST: ${DB_HOST:?Set the private database DNS name}
+      DB_PORT: "${DB_PORT:-5432}"
+      DB_NAME: ${DB_NAME:-examrush_test}
+      DB_USER: examrush_user
+      DB_PASSWORD: ${DB_PASSWORD:?Set the runtime database password}
+      SECRET_KEY: ${SECRET_KEY:?Set the shared Flask session key}
+      COOKIE_SECURE: "${COOKIE_SECURE:-true}"
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      PGSSLMODE: verify-full
+      PGSSLROOTCERT: /run/examrush/db-ca.crt
+    volumes:
+      - type: bind
+        source: "${DB_CA_FILE:?Supply the PostgreSQL CA certificate}"
+        target: /run/examrush/db-ca.crt
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/', timeout=3).close()"]
+      interval: 5s
+      timeout: 5s
+      retries: 12

@@ -1,7 +1,8 @@
+
 {% extends "dashboard_layout.html" %}
 
 {% block title %}
-Instructor Dashboard | ExamRush
+Instructor Dashboard | Online Examination System
 {% endblock %}
 
 {% set role = "instructor" %}
@@ -10,83 +11,396 @@ Instructor Dashboard | ExamRush
 
 {% block content %}
 
-<!-- Welcome Section -->
-
 <section class="welcome-section">
-
-    <h1>Welcome back, {{ username }}!</h1>
-
+    <h1>Welcome back, <span id="profileName">{{ username }}</span>!</h1>
     <p class="text-muted">
-        Manage your examinations and monitor
-        student performance.
+        Manage your examinations and monitor student performance.
     </p>
-
 </section>
-
-<!-- Statistics Cards -->
 
 <section class="stats-grid">
 
-    <div class="card stat-card">
-        <p>Total Exams</p>
-        <h2>{{ total_exams | default(5) }}</h2>
+    <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
+            <p>Total Exams</p>
+
+            <span class="oes-stat-icon tone-indigo">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>
+                </svg>
+            </span>
+
+        </div>
+
+        <h2 id="totalExams">—</h2>
+
     </div>
 
-    <div class="card stat-card">
-        <p>Published Exams</p>
-        <h2>{{ published_exams | default(3) }}</h2>
+    <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
+            <p>Published Exams</p>
+
+            <span class="oes-stat-icon tone-green">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>
+                </svg>
+            </span>
+
+        </div>
+
+        <h2 id="publishedExams">—</h2>
+
     </div>
 
-    <div class="card stat-card">
-        <p>Total Students</p>
-        <h2>{{ total_students | default(1000) }}</h2>
+    <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
+            <p>Students Submitted</p>
+
+            <span class="oes-stat-icon tone-blue">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <circle cx="9" cy="7" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6M17 13a5 5 0 0 1 4 5v2"/>
+                </svg>
+            </span>
+
+        </div>
+
+        <h2 id="totalStudents">—</h2>
+
     </div>
 
-    <div class="card stat-card">
-        <p>Submissions</p>
-        <h2>{{ total_submissions | default(120) }}</h2>
+    <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
+            <p>Submissions</p>
+
+            <span class="oes-stat-icon tone-amber">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>
+                </svg>
+            </span>
+
+        </div>
+
+        <h2 id="totalSubmissions">—</h2>
+
     </div>
 
 </section>
-
-<!-- Recent Exams -->
 
 <section class="card">
 
     <div class="section-header">
-
-        <h2>Recent Exams</h2>
-
-        <button class="btn btn-primary"
-                type="button"
-                disabled>
+        <h2>My Exams</h2>
+        <button id="createExamButton"
+                class="btn btn-primary"
+                type="button" disabled>
             + Create Exam
+        </button>
+    </div>
+
+    <p id="dashboardMessage" class="text-muted" role="status">
+        Loading dashboard data...
+    </p>
+
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Exam Name</th>
+                    <th>Duration</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="recentExamsBody"></tbody>
+        </table>
+    </div>
+
+</section>
+
+<!-- Create Exam -->
+
+<section id="createExamSection"
+         class="card management-section" hidden>
+
+    <div class="section-header">
+        <h2>Create Exam</h2>
+        <button id="cancelCreateExam"
+                class="btn btn-secondary" type="button">
+            Cancel
+        </button>
+    </div>
+
+    <form id="createExamForm" class="management-form">
+
+        <div class="form-group">
+            <label for="examTitle">Exam Title</label>
+            <input id="examTitle" maxlength="200" required>
+        </div>
+
+        <div class="form-group">
+            <label for="examDescription">Description</label>
+            <textarea id="examDescription" rows="3"></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="examDuration">Duration (minutes)</label>
+            <input id="examDuration" type="number"
+                   min="1" step="1" required>
+        </div>
+
+        <div class="form-group">
+            <label for="examQuestionCount">
+                Number of Questions
+            </label>
+            <input id="examQuestionCount"
+                   type="number"
+                   min="1"
+                   max="200"
+                   step="1"
+                   placeholder="Enter number of questions"
+                   required>
+        </div>
+
+        <button class="btn btn-primary" type="submit">
+            Create Exam &amp; Continue
+        </button>
+
+        <p id="createExamMessage" role="status"></p>
+
+    </form>
+
+</section>
+
+<!-- Exam Management -->
+
+<section id="examManagementSection"
+         class="card management-section" hidden>
+
+    <div class="section-header">
+        <h2 id="selectedExamTitle">Exam Details</h2>
+        <button id="closeExamDetails"
+                class="btn btn-secondary" type="button">
+            Back
+        </button>
+    </div>
+
+    <div class="exam-details">
+        <p id="selectedExamDescription"></p>
+        <p>Duration: <span id="selectedExamDuration"></span></p>
+        <p>Status: <span id="selectedExamStatus"></span></p>
+        <p>Questions: <span id="selectedExamQuestionCount"></span></p>
+    </div>
+
+    <div class="action-group">
+
+        <button id="addQuestionButton"
+                class="btn btn-primary" type="button" hidden>
+            + Add Question
+        </button>
+
+        <button id="publishExamButton"
+                class="btn btn-success" type="button" hidden>
+            Publish Exam
+        </button>
+
+        <button id="closeExamButton"
+                class="btn btn-danger" type="button" hidden>
+            Close Exam
         </button>
 
     </div>
 
-    <!-- Temporary Sample Data -->
+    <p id="examManagementMessage" role="status"></p>
 
-    {% set sample_exams = [
-        {
-            "title": "Cloud Computing",
-            "duration": 60,
-            "questions": 20,
-            "status": "Published"
-        },
-        {
-            "title": "Machine Learning",
-            "duration": 45,
-            "questions": 15,
-            "status": "Published"
-        },
-        {
-            "title": "Cyber Security",
-            "duration": 30,
-            "questions": 15,
-            "status": "Draft"
-        }
-    ] %}
+    <h3 id="examReviewHeading"
+        class="management-heading">Exam Questions</h3>
+
+    <p id="examReviewMessage"
+       class="text-muted" hidden></p>
+
+    <div id="questionList"></div>
+
+</section>
+
+<!-- Add / Edit Question -->
+
+<section id="questionFormSection"
+         class="card management-section" hidden>
+
+    <div class="section-header">
+        <h2 id="questionFormTitle">Add Question</h2>
+        <button id="cancelQuestionButton"
+                class="btn btn-secondary" type="button">
+            Cancel
+        </button>
+    </div>
+
+    <div id="questionProgressSection"
+         class="question-progress-section" hidden>
+
+        <div class="question-progress-label">
+            <span>Exam Progress</span>
+            <span id="questionProgressText">0 of 0 saved</span>
+        </div>
+
+        <progress id="questionProgressBar"
+                  class="question-progress-bar"
+                  aria-label="Exam question progress"
+                  value="0" max="100">
+        </progress>
+
+    </div>
+
+    <form id="questionForm" class="management-form">
+
+        <div class="form-group">
+            <label for="questionText">Question</label>
+            <textarea id="questionText" rows="3" required></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="optionA">Option A</label>
+            <input id="optionA" required>
+        </div>
+
+        <div class="form-group">
+            <label for="optionB">Option B</label>
+            <input id="optionB" required>
+        </div>
+
+        <div class="form-group">
+            <label for="optionC">Option C</label>
+            <input id="optionC" required>
+        </div>
+
+        <div class="form-group">
+            <label for="optionD">Option D</label>
+            <input id="optionD" required>
+        </div>
+
+        <div class="form-group">
+            <label for="correctAnswer">Correct Answer</label>
+            <select id="correctAnswer" required>
+                <option value="A">A</option>
+                <option value="B">B</option>
+                <option value="C">C</option>
+                <option value="D">D</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="questionTopic">Topic (Optional)</label>
+            <input id="questionTopic" maxlength="100">
+        </div>
+
+        <div class="form-group">
+            <label for="questionDifficulty">Difficulty (Optional)</label>
+            <select id="questionDifficulty">
+                <option value="">Not specified</option>
+                <option value="easy">Easy</option>
+                <option value="medium">Medium</option>
+                <option value="hard">Hard</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="questionExplanation">Explanation (Optional)</label>
+            <textarea id="questionExplanation" rows="3"></textarea>
+        </div>
+
+        <div class="action-group">
+
+            <button id="previousQuestionButton"
+                    class="btn btn-secondary"
+                    type="button" hidden>
+                Previous Question
+            </button>
+
+            <button id="saveExitButton"
+                    class="btn btn-secondary"
+                    type="submit" hidden>
+                Save &amp; Exit
+            </button>
+
+            <button id="saveNextButton"
+                    class="btn btn-primary" type="submit">
+                Save Question
+            </button>
+
+        </div>
+
+        <p id="questionFormMessage" role="status"></p>
+
+    </form>
+
+</section>
+
+<!-- ======================================
+     Instructor Student Grades
+     ====================================== -->
+
+<section class="card" id="instructor-grades">
+
+    <div class="section-header">
+        <h2>Student Grades</h2>
+
+        <button type="button"
+                id="exportGradesButton"
+                class="btn btn-primary"
+                disabled>
+            Export CSV
+        </button>
+    </div>
+
+    <div class="management-form">
+
+        <label for="gradesExamSelect">
+            Select Exam
+        </label>
+
+        <select id="gradesExamSelect">
+            <option value="">Select an exam</option>
+        </select>
+
+    </div>
+
+    <p id="gradesMessage"
+       class="text-muted"
+       role="status">
+        Select an exam to view student grades.
+    </p>
 
     <div class="table-container">
 
@@ -94,52 +408,331 @@ Instructor Dashboard | ExamRush
 
             <thead>
                 <tr>
-                    <th>Exam Name</th>
-                    <th>Duration</th>
-                    <th>Questions</th>
-                    <th>Status</th>
+                    <th>Student ID</th>
+                    <th>Student Name</th>
+                    <th>Score</th>
+                    <th>Percentage</th>
+                    <th>Submitted At</th>
+                    <th>Details</th>
                 </tr>
             </thead>
 
-            <tbody>
-
-                {% for exam in recent_exams | default(sample_exams) %}
-
-                <tr>
-                    <td>{{ exam.title }}</td>
-                    <td>{{ exam.duration }} min</td>
-                    <td>{{ exam.questions }}</td>
-
-                    <td>
-                        <span class="status-badge
-                            {% if exam.status == 'Published' %}
-                                status-published
-                            {% else %}
-                                status-draft
-                            {% endif %}">
-
-                            {{ exam.status }}
-
-                        </span>
-                    </td>
-                </tr>
-
-                {% else %}
-
-                <tr>
-                    <td colspan="4">
-                        No exams available.
-                    </td>
-                </tr>
-
-                {% endfor %}
-
-            </tbody>
+            <tbody id="gradesTableBody"></tbody>
 
         </table>
 
     </div>
 
 </section>
+
+
+<!-- ======================================
+     Individual Submission Details
+     ====================================== -->
+
+<section class="card"
+         id="submissionDetailsSection"
+         hidden>
+
+    <div class="section-header">
+
+        <h2>Submission Details</h2>
+
+        <button type="button"
+                id="closeSubmissionDetails"
+                class="btn btn-secondary">
+            Close
+        </button>
+
+    </div>
+
+    <div id="submissionSummary"></div>
+
+    <p id="submissionDetailsMessage"
+       role="status">
+    </p>
+
+    <div id="submissionAnswers"></div>
+
+</section>
+
+
+<!-- ======================================
+     Instructor Exam Analytics
+     ====================================== -->
+
+<section class="card" id="instructor-analytics">
+
+    <div class="section-header">
+        <h2>Exam Analytics</h2>
+    </div>
+
+    <div class="management-form">
+
+        <label for="analyticsExamSelect">
+            Select Exam
+        </label>
+
+        <select id="analyticsExamSelect">
+            <option value="">Select an exam</option>
+        </select>
+
+    </div>
+
+    <p id="analyticsMessage"
+       class="text-muted"
+       role="status">
+        Select an exam to view analytics.
+    </p>
+
+    <div class="stats-grid">
+
+        <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
+            <p>Total Submissions</p>
+
+            <span class="oes-stat-icon tone-indigo">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>
+                </svg>
+            </span>
+
+        </div>
+
+        <h2 id="analyticsSubmissions">—</h2>
+
+    </div>
+
+        <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
+            <p>Average Grade</p>
+
+            <span class="oes-stat-icon tone-blue">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <path d="M3 3v18h18M8 17v-5M13 17V8M18 17V4"/>
+                </svg>
+            </span>
+
+        </div>
+
+        <h2 id="analyticsAverage">—</h2>
+
+    </div>
+
+        <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
+            <p>Highest Grade</p>
+
+            <span class="oes-stat-icon tone-green">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <path d="M3 3v18h18M8 17v-5M13 17V8M18 17V4"/>
+                </svg>
+            </span>
+
+        </div>
+
+        <h2 id="analyticsHighest">—</h2>
+
+    </div>
+
+        <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
+            <p>Lowest Grade</p>
+
+            <span class="oes-stat-icon tone-amber">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <path d="M3 3v18h18M8 17v-5M13 17V8M18 17V4"/>
+                </svg>
+            </span>
+
+        </div>
+
+        <h2 id="analyticsLowest">—</h2>
+
+    </div>
+
+        <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
+            <p>Passed Students</p>
+
+            <span class="oes-stat-icon tone-green">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>
+                </svg>
+            </span>
+
+        </div>
+
+        <h2 id="analyticsPassed">—</h2>
+
+    </div>
+
+        <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
+            <p>Failed Students</p>
+
+            <span class="oes-stat-icon tone-red">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>
+                </svg>
+            </span>
+
+        </div>
+
+        <h2 id="analyticsFailed">—</h2>
+
+    </div>
+
+        <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
+            <p>Pass Rate</p>
+
+            <span class="oes-stat-icon tone-indigo">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <path d="M3 3v18h18M8 17v-5M13 17V8M18 17V4"/>
+                </svg>
+            </span>
+
+        </div>
+
+        <h2 id="analyticsPassRate">—</h2>
+
+    </div>
+
+        <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
+            <p>Passing Grade</p>
+
+            <span class="oes-stat-icon tone-blue">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <circle cx="12" cy="9" r="6"/><path d="M8 14l-2 7 6-3 6 3-2-7"/>
+                </svg>
+            </span>
+
+        </div>
+
+        <h2 id="analyticsPassingGrade">—</h2>
+
+    </div>
+
+    </div>
+
+    <h3>Question Performance</h3>
+
+    <div class="table-container">
+
+        <table class="data-table">
+
+            <thead>
+                <tr>
+                    <th>Question</th>
+                    <th>Topic</th>
+                    <th>Difficulty</th>
+                    <th>Total Answers</th>
+                    <th>Correct</th>
+                    <th>Incorrect</th>
+                    <th>Accuracy</th>
+                </tr>
+            </thead>
+
+            <tbody id="questionPerformanceBody"></tbody>
+
+        </table>
+
+    </div>
+
+    <h3>Topic Performance</h3>
+
+    <div class="table-container">
+
+        <table class="data-table">
+
+            <thead>
+                <tr>
+                    <th>Topic</th>
+                    <th>Questions</th>
+                    <th>Total Answers</th>
+                    <th>Correct</th>
+                    <th>Incorrect</th>
+                    <th>Accuracy</th>
+                </tr>
+            </thead>
+
+            <tbody id="topicPerformanceBody"></tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+<script defer
+        src="{{ url_for('static', filename='js/instructor-reports.js') }}">
+</script>
+
 
 {% endblock %}
