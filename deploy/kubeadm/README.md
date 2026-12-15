@@ -8,20 +8,19 @@ From the control plane, verify the active context and hostname labels:
 
 ```bash
 kubectl config current-context
-kubectl get nodes -L kubernetes.io/hostname
+kubectl get nodes -L kubernetes.io/hostname,workload
 kubectl get pods -A -o wide
-kubectl label node oes-db-vm examrush.io/database=true
 ```
 
-On `oes-db-vm`, check the filesystem and memory before creating the directory. For a fresh deployment, confirm the directory is empty. The PostgreSQL container uses UID and GID 999.
+Confirm `oes-db-vm` has `workload=database`. On the worker, verify the existing directory, worker disk space, and available memory. Nada has already created the directory with UID and GID 999 and mode 700. For a fresh deployment, confirm the directory is empty.
 
 ```bash
-df -h /var/lib
+df -h /mnt/oes-postgres
+sudo stat -c '%u:%g %a %n' /mnt/oes-postgres
 free -h
-sudo install -d -o 999 -g 999 -m 0700 /var/lib/examrush/postgresql
 ```
 
-The static local volume advertises 3 GiB, leaving headroom on the worker's reported 8.3 GB free for images, logs and WAL. A directory-backed PV does not enforce a disk quota. Monitor the node filesystem and use off-node backups. The retained volume remains tied to this worker. The database keeps its existing 512 MiB memory request and 1 GiB limit; confirm the worker has capacity after Calico starts. [Kubernetes local volumes](https://kubernetes.io/docs/concepts/storage/volumes/#local)
+The static local PV and its claim use 2 GiB. The worker has a reported 6.6 GB free, so monitor the filesystem as images, logs and PostgreSQL WAL grow. A directory-backed PV does not enforce a disk quota. Keep backups off the worker. The retained volume stays tied to this worker. PostgreSQL requests 512 MiB of memory and has a 1 GiB limit. Confirm the worker has capacity after Calico starts. [Kubernetes local volumes](https://kubernetes.io/docs/concepts/storage/volumes/#local)
 
 Create the namespace and database Secret using the [existing setup instructions](../../k8s/README.md), then apply the overlay on an agreed cluster with no existing `examrush-db-data` claim:
 

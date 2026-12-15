@@ -14,7 +14,7 @@ metadata:
     app.kubernetes.io/name: examrush-db
 spec:
   capacity:
-    storage: 3Gi
+    storage: 2Gi
   volumeMode: Filesystem
   accessModes:
     - ReadWriteOnce
@@ -24,7 +24,7 @@ spec:
     namespace: examrush
     name: examrush-db-data
   local:
-    path: /var/lib/examrush/postgresql
+    path: /mnt/oes-postgres
   nodeAffinity:
     required:
       nodeSelectorTerms:

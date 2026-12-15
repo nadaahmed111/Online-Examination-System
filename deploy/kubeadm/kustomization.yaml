@@ -18,7 +18,7 @@ patches:
         template:
           spec:
             nodeSelector:
-              examrush.io/database: "true"
+              workload: database
   - target:
       kind: PersistentVolumeClaim
       name: examrush-db-data
@@ -34,4 +34,4 @@ patches:
             app.kubernetes.io/name: examrush-db
         resources:
           requests:
-            storage: 3Gi
+            storage: 2Gi
