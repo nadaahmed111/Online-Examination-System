@@ -105,6 +105,7 @@ CREATE TABLE public.exams (
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
     instructor_id integer,
     duration_minutes integer,
+    required_questions integer CHECK (required_questions > 0),
     status character varying(20) DEFAULT 'draft'::character varying NOT NULL,
     CONSTRAINT check_exam_publication_status CHECK ((is_published = ((status)::text = 'published'::text))),
     CONSTRAINT exams_duration_minutes_check CHECK ((duration_minutes > 0)),

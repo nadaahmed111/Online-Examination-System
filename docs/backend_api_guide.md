@@ -284,3 +284,74 @@ Editing and deletion remain restricted to eligible draft exams.
 - Optional question fields may be null.
 
 All three endpoints passed local functional and access-control testing.
+
+## Exam Creation Workflow
+
+### Create Exam
+
+POST /instructor/exams
+
+The request must include required_questions as a positive integer.
+
+Example:
+{
+    "title": "Cloud Computing Exam",
+    "description": "Practice exam",
+    "duration_minutes": 30,
+    "required_questions": 5
+}
+
+### Progress and Resume
+
+GET /instructor/exams
+
+Returns required_questions and question_count for each exam.
+
+GET /instructor/exams/<exam_id>
+
+Returns:
+- required_questions
+- question_count
+- completed_questions
+- remaining_questions
+- progress_percentage
+- status
+
+GET /instructor/exams/<exam_id>/questions
+
+Returns saved questions ordered by question_id.
+
+Saved questions persist in the database. Existing draft exams
+can be resumed using the exam ID and saved question count.
+
+Existing PUT and DELETE question endpoints remain supported.
+
+### Validation
+
+- Invalid required question count: HTTP 400.
+- Adding questions beyond the required count: HTTP 409.
+- Publishing an incomplete exam: HTTP 409.
+- Publishing a completed exam: HTTP 200.
+- Unauthorized access and ownership restrictions remain enforced.
+
+### Database Migration
+
+Apply database/migrations/003_exam_question_count.sql
+before deploying the updated backend to an existing database.
+
+The schema and runtime permission files have also been updated.
+
+Existing exams retain NULL required_questions and their
+previous publishing rules.
+
+### Local Verification - 2026-12-15
+
+All workflow tests passed using Flask test_client,
+test sessions, PostgreSQL and the restricted runtime role.
+
+Verified creation, saved progress, resume, question editing,
+deletion, question limits, publishing validation, CSRF,
+role restrictions and instructor ownership.
+
+Frontend integration and shared deployment verification
+remain pending team coordination.
