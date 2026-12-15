@@ -244,7 +244,11 @@ Instructor Dashboard | Online Examination System
 
     <p id="examManagementMessage" role="status"></p>
 
-    <h3 class="management-heading">Exam Questions</h3>
+    <h3 id="examReviewHeading"
+        class="management-heading">Exam Questions</h3>
+
+    <p id="examReviewMessage"
+       class="text-muted" hidden></p>
 
     <div id="questionList"></div>
 
@@ -336,9 +340,26 @@ Instructor Dashboard | Online Examination System
             <textarea id="questionExplanation" rows="3"></textarea>
         </div>
 
-        <button class="btn btn-primary" type="submit">
-            Save Question
-        </button>
+        <div class="action-group">
+
+            <button id="previousQuestionButton"
+                    class="btn btn-secondary"
+                    type="button" hidden>
+                Previous Question
+            </button>
+
+            <button id="saveExitButton"
+                    class="btn btn-secondary"
+                    type="submit" hidden>
+                Save &amp; Exit
+            </button>
+
+            <button id="saveNextButton"
+                    class="btn btn-primary" type="submit">
+                Save Question
+            </button>
+
+        </div>
 
         <p id="questionFormMessage" role="status"></p>
 

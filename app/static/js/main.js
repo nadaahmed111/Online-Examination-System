@@ -599,7 +599,9 @@ function initializeCreateExam() {
                 $("examDescription").value.trim(),
 
             duration_minutes:
-                Number($("examDuration").value)
+                Number($("examDuration").value),
+
+            required_questions: totalQuestions
         };
 
         managementBusy = true;
@@ -674,6 +676,7 @@ async function loadExamDetails(examId) {
 
     selectedExamId = examId;
     selectedExam = null;
+    savedExamQuestions = [];
 
     $("createExamSection").hidden = true;
     $("questionFormSection").hidden = true;
@@ -706,6 +709,7 @@ async function loadExamDetails(examId) {
         if (request !== detailsRequest) return;
 
         selectedExam = exam;
+        savedExamQuestions = questions;
 
         $("selectedExamTitle").textContent =
             exam.title;
@@ -728,8 +732,47 @@ async function loadExamDetails(examId) {
 
         $("publishExamButton").hidden = !isDraft;
 
-        $("publishExamButton").disabled =
-            questions.length === 0;
+        const required = exam.required_questions;
+        const completed = exam.question_count;
+
+        $("addQuestionButton").textContent =
+            required == null
+                ? "+ Add Question"
+                : completed === 0
+                    ? "Start Adding Questions"
+                    : "Resume Exam";
+
+        const isComplete = required == null
+            ? completed > 0
+            : completed === required;
+
+        $("publishExamButton").disabled = !isComplete;
+
+        const readyForReview =
+            isDraft && required != null && isComplete;
+
+        $("examReviewHeading").textContent =
+            readyForReview ? "Final Exam Review" : "Exam Questions";
+
+        $("examReviewMessage").hidden = !readyForReview;
+
+        $("examReviewMessage").textContent =
+            readyForReview
+                ? `All ${required} questions are saved. Review your questions and correct answers before publishing.`
+                : "";
+
+        $("publishExamButton").title = isComplete
+            ? "Publish Exam"
+            : "Complete all required questions before publishing.";
+
+        $("addQuestionButton").hidden =
+            !isDraft ||
+            (required != null && completed >= required);
+
+        $("selectedExamQuestionCount").textContent =
+            required == null
+                ? completed
+                : `${completed} / ${required}`;
 
         $("closeExamButton").hidden =
             exam.status !== "published";
@@ -875,11 +918,12 @@ function renderQuestions(questions, isDraft) {
 // ========================================
 
 
+let savedExamQuestions = [];
 let batchTotal = 0;
 let batchCurrent = 0;
 let batchExamId = null;
 
-function openQuestionForm(question = null) {
+function openQuestionForm(question = null, wizard = false) {
 
     if (managementBusy ||
         selectedExam?.status !== "draft") return;
@@ -889,21 +933,28 @@ function openQuestionForm(question = null) {
     editingQuestionId =
         question ? question.question_id : null;
 
-    if (question) {
+    if (question && !wizard) {
         batchTotal = 0;
         batchCurrent = 0;
         batchExamId = null;
     }
 
-    const inBatch = !question &&
+    const inBatch = (!question || wizard) &&
         batchTotal > 0 &&
         batchExamId === selectedExamId;
 
     $("questionProgressSection").hidden = !inBatch;
 
+    $("previousQuestionButton").hidden =
+        !inBatch ||
+        selectedExam.required_questions == null ||
+        batchCurrent <= 1;
+
     if (inBatch) {
 
-        const saved = batchCurrent - 1;
+        const saved = selectedExam.required_questions != null
+            ? Number(selectedExam.completed_questions)
+            : batchCurrent - 1;
 
         $("questionProgressText").textContent =
             `${saved} of ${batchTotal} questions saved`;
@@ -913,16 +964,18 @@ function openQuestionForm(question = null) {
     }
 
     $("questionFormTitle").textContent =
-        question ? "Edit Question" :
         inBatch ? `Question ${batchCurrent} of ${batchTotal}` :
+        question ? "Edit Question" :
         "Add Question";
 
-    $("questionForm").querySelector(
-        'button[type="submit"]'
-    ).textContent =
-        question ? "Save Changes" :
-        inBatch && batchCurrent < batchTotal
-            ? "Save & Next" : "Save & Finish";
+    $("saveExitButton").hidden =
+        !inBatch || selectedExam.required_questions == null;
+
+    $("saveNextButton").textContent =
+        inBatch
+            ? (batchCurrent < batchTotal
+                ? "Save & Next" : "Save & Review")
+            : question ? "Save Changes" : "Save & Finish";
 
     [
         "questionText", "optionA", "optionB",
@@ -984,6 +1037,24 @@ function initializeQuestionForm() {
         if (managementBusy ||
             selectedExam?.status !== "draft") return;
 
+        if (selectedExam.required_questions != null) {
+
+            const required =
+                Number(selectedExam.required_questions);
+
+            const completed =
+                Number(selectedExam.completed_questions);
+
+            if (completed >= required) return;
+
+            batchTotal = required;
+            batchCurrent = completed + 1;
+            batchExamId = selectedExamId;
+
+            openQuestionForm();
+            return;
+        }
+
         const input = window.prompt(
             "How many questions would you like to add?",
             "1"
@@ -1004,6 +1075,24 @@ function initializeQuestionForm() {
         batchExamId = selectedExamId;
 
         openQuestionForm();
+
+    });
+
+    $("previousQuestionButton").addEventListener("click", () => {
+
+        if (managementBusy || batchCurrent <= 1) return;
+
+        const previous = savedExamQuestions[batchCurrent - 2];
+
+        if (!previous) return;
+
+        if (!window.confirm(
+            "Return to the previous question? Unsaved changes will be discarded."
+        )) return;
+
+        batchCurrent--;
+
+        openQuestionForm(previous, true);
 
     });
 
@@ -1030,15 +1119,17 @@ function initializeQuestionForm() {
             selectedExam?.status !== "draft") return;
 
         const button =
-            form.querySelector('button[type="submit"]');
+            event.submitter || $("saveNextButton");
+
+        const saveAndExit =
+            button.id === "saveExitButton";
 
         const examId = selectedExamId;
         const questionId = editingQuestionId;
 
         let openNext = false;
 
-        const inBatch = questionId === null &&
-            batchTotal > 0 &&
+        const inBatch = batchTotal > 0 &&
             batchExamId === examId;
 
         const body = {
@@ -1066,7 +1157,8 @@ function initializeQuestionForm() {
         if (!body.topic) delete body.topic;
 
         managementBusy = true;
-        button.disabled = true;
+        $("saveNextButton").disabled = true;
+        $("saveExitButton").disabled = true;
 
         const originalLabel = button.textContent;
         button.textContent = "Saving question...";
@@ -1100,7 +1192,7 @@ function initializeQuestionForm() {
 
             await loadExamDetails(examId);
 
-            if (inBatch &&
+            if (!saveAndExit && inBatch &&
                 batchCurrent < batchTotal &&
                 selectedExamId === examId &&
                 selectedExam?.status === "draft") {
@@ -1121,7 +1213,12 @@ function initializeQuestionForm() {
 
                 showMessage(
                     "examManagementMessage",
-                    "Question saved successfully."
+                    selectedExam?.required_questions != null &&
+                    selectedExam.question_count === selectedExam.required_questions
+                        ? "All questions completed. Your exam is ready for review."
+                        : saveAndExit
+                            ? "Progress saved. You can resume this exam later."
+                            : "Question saved successfully."
                 );
             }
 
@@ -1132,11 +1229,24 @@ function initializeQuestionForm() {
         } finally {
 
             button.textContent = originalLabel;
-            button.disabled = false;
+            $("saveNextButton").disabled = false;
+            $("saveExitButton").disabled = false;
             managementBusy = false;
 
+            if (!openNext && $("questionFormSection").hidden) {
+                $("examManagementSection").scrollIntoView({
+                    behavior: "smooth",
+                    block: "start"
+                });
+            }
+
             if (openNext) {
-                openQuestionForm();
+                const nextQuestion =
+                    selectedExam.required_questions != null
+                        ? savedExamQuestions[batchCurrent - 1] || null
+                        : null;
+
+                openQuestionForm(nextQuestion, true);
             }
         }
 

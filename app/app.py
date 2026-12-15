@@ -381,7 +381,7 @@ def student_results():
             "exam": r[1],
             "score": r[2],
             "total_questions": r[3],
-            "submitted_at": r[4]
+            "submitted_at": r[4].isoformat() if r[4] else None
         }
         for r in results
     ])
@@ -916,7 +916,7 @@ def exam_submissions(exam_id):
             "score": r[3],
             "total_questions": r[4],
             "percentage": round(r[3] / r[4] * 100, 2),
-            "submitted_at": r[5]
+            "submitted_at": r[5].isoformat() if r[5] else None
         }
         for r in results
     ]), 200

@@ -1,8 +1,8 @@
-# ExamRush — Frontend Documentation
+# OES (ExamRush) — Frontend Documentation
 
 Developer: Khadija Ghanem
 Course: CET322 — Cloud Computing
-Last updated: December 13, 2026
+Last updated: December 15, 2026
 
 ## 1. Overview
 
@@ -111,7 +111,7 @@ Authentication uses Flask session cookies rather than JWT.
 The frontend implements:
 
 - Email and password authentication.
-- Student and instructor role selection.
+- Automatic server-side student and instructor role detection.
 - Login form validation.
 - Role-based redirection.
 - Logout functionality.
@@ -456,7 +456,7 @@ team responsibilities.
 
 Repository:
 
-nadaahmed111/ExamRush
+nadaahmed111/Online-Examination-System
 
 ### Initial Frontend Development
 
@@ -553,9 +553,9 @@ synchronized with the remote branch.
 | Student JavaScript syntax | Passed |
 | Instructor reporting JavaScript syntax | Passed |
 | Git commit and push | Passed |
-| Integrated authentication testing | Pending |
-| Integrated examination workflow testing | Pending |
-| Integrated reporting and analytics testing | Pending |
+| Integrated authentication testing | Passed locally |
+| Integrated examination workflow testing | Passed locally |
+| Integrated reporting and analytics testing | Passed locally |
 | Shared deployment verification | Pending |
 
 Syntax verification does not establish successful
@@ -612,46 +612,211 @@ The backend also does not currently provide examination
 metadata update/delete, registration, answer autosave
 or student answer-review endpoints.
 
-## 18. Remaining Testing Requirements
+## 18. OES Interface Redesign
 
-The following tests must be performed using the
-integrated application and a dedicated test database:
+The frontend was redesigned to provide a consistent
+Online Examination System (OES) interface.
 
-- Student and instructor login.
-- Invalid credentials.
-- Logout and session expiration.
-- Role-based access control.
-- CSRF validation.
-- Examination creation.
-- Question creation, editing and deletion.
-- Examination publishing and closing.
-- Student examination start and resume.
-- Countdown timer and deadline enforcement.
-- Examination submission and automatic grading.
-- Student results and history.
-- Instructor submission details.
-- CSV export.
-- Examination analytics.
-- Question and topic performance.
-- Responsive interface behavior.
-- Application behavior across deployment models.
+The redesign includes:
 
-## 19. Current Milestone Status
+- OES branding and logo.
+- Redesigned login page.
+- Automatic user role detection.
+- Instructor and student dashboards.
+- Updated sidebar navigation.
+- Consistent forms, tables and buttons.
+- Redesigned AI assistant interface.
 
-The initial frontend foundation and frontend-backend
-integration code have been implemented.
+## 19. Backend Examination Workflow Integration
 
-The implementation includes authentication, instructor
-examination management, student examination workflows,
-reporting, analytics and navigation.
+Branch: feature/ui-ux-redesign
 
-Python and JavaScript syntax verification and Python
-dependency verification were completed successfully.
+Integrated backend branch:
+feature/backend-exam-workflow
 
-The integration branch has been committed and pushed
-to GitHub.
+The updated frontend sends required_questions when
+creating an examination.
 
-Final functional testing, database permission alignment,
-shared deployment verification and pull request review
-remain pending before the project can be considered
-fully integrated and deployment-ready.
+The instructor workflow includes:
+
+1. Enter examination title, description and duration.
+2. Specify the required number of questions.
+3. Create the examination as a draft.
+4. Add questions sequentially.
+5. Save each question before continuing.
+6. Display completed and remaining questions.
+7. Display examination completion percentage.
+8. Navigate to previous questions.
+9. Save progress and exit.
+10. Resume an existing draft examination.
+11. Review completed questions.
+12. Publish only when all required questions are saved.
+
+The frontend currently limits new examinations to
+200 questions. Backend validation remains authoritative.
+
+Question editing and deletion are restricted to drafts.
+Publishing is prevented when required questions are missing.
+
+The database migration required for existing databases is:
+
+database/migrations/003_exam_question_count.sql
+
+Apply this migration using an authorized database
+administrator before running the updated application.
+
+## 20. AI Assistant Integration
+
+The OES assistant uses the existing Flask chatbot
+endpoint and Gemini integration developed by Nada.
+
+Frontend files include:
+
+- app/static/js/chatbot.js
+- app/static/css/chatbot.css
+
+The assistant supports:
+
+- Student-specific platform guidance.
+- Instructor-specific platform guidance.
+- English and Arabic responses.
+- Suggested questions.
+- Loading indicators.
+- Error handling.
+- Conversation clearing.
+
+The assistant refuses examination-answer requests,
+unsupported questions and requests for private records.
+
+Backend configuration requires:
+
+- GEMINI_API_KEY
+- GEMINI_MODEL
+
+Credentials must be configured securely as environment
+variables and must never be committed to GitHub.
+
+The assistant was tested through both desktop portals.
+Intermittent Gemini HTTP 503 errors were observed.
+Successful responses were received after retrying.
+
+Combined or unsupported question phrasing may be rejected.
+The AI knowledge content should be updated to reflect
+the required question count and sequential exam workflow.
+
+## 21. Final Local Functional Testing
+
+Testing date: December 15, 2026
+
+Environment:
+
+- Ubuntu VM: Cloud-Server-02
+- PostgreSQL test database: examrush_test
+- Flask application: http://127.0.0.1:8080
+- Firefox desktop browser
+
+| Test | Result |
+| --- | --- |
+| Instructor login | Passed |
+| Student login | Passed |
+| Automatic role detection | Passed |
+| Examination creation | Passed |
+| Required question count | Passed |
+| Sequential question saving | Passed |
+| Previous question navigation | Passed |
+| Save and exit | Passed |
+| Resume draft examination | Passed |
+| Question editing and deletion | Passed |
+| Incomplete publishing prevention | Passed |
+| Examination publishing | Passed |
+| Student examination start | Passed |
+| Countdown display | Passed |
+| Examination submission | Passed |
+| Automatic grading | Passed |
+| Student results and history | Passed |
+| Instructor submission details | Passed |
+| Examination analytics | Passed |
+| CSV export | Passed |
+| Examination closing | Passed |
+| Results retained after closing | Passed |
+| Separate student results | Passed |
+| Unauthorized instructor API access | Denied |
+| Unauthenticated results access | Denied |
+| Access to another instructor's exam | Denied |
+| Starting a closed examination | Denied |
+| AI instructor guidance | Passed |
+| AI student guidance | Passed |
+| AI Arabic responses | Passed |
+| AI restricted request refusal | Passed |
+| Python syntax verification | Passed |
+| All four JavaScript syntax checks | Passed |
+| Git whitespace verification | Passed |
+
+### Examination Testing Evidence
+
+| Examination | Score | Percentage |
+| --- | --- | --- |
+| Cloud Computing - Final Practice Exam | 2/3 | 66.7% |
+| Kubernetes Workflow Test | 4/5 | 80.0% |
+
+Student average score: 73.3%.
+
+The Kubernetes examination was successfully created,
+completed, published, attempted, graded and closed.
+
+### AI Regression Testing
+
+All 21 chatbot tests passed across the configured
+test run and targeted retry.
+
+One test initially encountered a Gemini HTTP 503
+provider error and subsequently passed when rerun.
+
+This does not establish uninterrupted provider availability.
+
+## 22. Setup Requirements for Team Integration
+
+1. Retrieve the integrated frontend branch.
+2. Activate the Python virtual environment.
+3. Install dependencies from app/requirements.txt.
+4. Configure PostgreSQL connectivity.
+5. Apply required database migrations.
+6. Verify database role permissions.
+7. Configure backend environment variables.
+8. Configure Gemini API credentials securely.
+9. Start the Flask application or approved deployment.
+10. Verify instructor and student workflows.
+
+Required backend environment variables include:
+
+- DB_HOST
+- DB_PORT
+- DB_NAME
+- DB_USER
+- DB_PASSWORD
+- SECRET_KEY
+- COOKIE_SECURE
+- GEMINI_API_KEY
+- GEMINI_MODEL
+
+COOKIE_SECURE=false is only appropriate for local
+HTTP development. Production requires HTTPS and
+secure session cookies.
+
+## 23. Current Milestone Status
+
+The redesigned frontend and updated backend examination
+workflow have been integrated and tested locally.
+
+Remaining requirements:
+
+- Team review of the integrated branch.
+- Final AI knowledge and provider reliability review.
+- Shared database and deployment verification.
+- Final mobile and cross-browser testing.
+- Full security and deadline enforcement verification.
+- Verification across all cloud deployment models.
+- Pull request approval before merging into main.
+
+The frontend milestone is ready for team integration
+review, subject to the remaining requirements above.
