@@ -264,3 +264,48 @@ Pending team coordination:
 - Omar: Apply the approved configuration to the shared deployment
   and prepare the dedicated integration test database.
 - Khadija: Perform final frontend integration testing.
+
+## Final Database Permissions - December 14, 2026
+
+The runtime database role is examrush_user.
+
+The reviewed column-level permissions from PR #13
+(commit b0517ce) are adopted for Phase II.
+
+The database/permissions.sql file matches the reviewed
+Kubernetes grants for deployment compatibility.
+
+### Local Verification
+
+- Database backup and restore completed successfully.
+- Preserved 1000 students, 6 exams and 51 questions.
+- Applied reviewed permissions to a disposable restored database.
+- Applied reviewed permissions to examrush_test.
+- Backend health check returned HTTP 200.
+- All five database environment variables verified.
+- Student login, profile and results verified.
+- Exam deletion, student insertion, score modification
+  and schema creation privileges are denied.
+
+### Migration Procedure
+
+1. Pause application writes.
+2. Back up the database and verify the backup by restoring it.
+3. Ensure the restricted runtime role exists and has database
+   connection and schema usage privileges.
+4. Check the existing schema version.
+5. For the original Phase I schema, apply migrations
+   001_extend_schema.sql and 002_update_exam_indexes.sql in order.
+6. Skip migrations already included in the current schema.
+7. Apply database/permissions.sql as the schema owner
+   with ON_ERROR_STOP enabled.
+8. Verify permissions, database connectivity and row counts.
+9. Restart the application and test both user roles.
+
+### Remaining Integration Checks
+
+- Native PostgreSQL verification.
+- Shared two-VM Docker deployment verification.
+- Two-node Kubernetes verification.
+- Final integrated frontend and backend workflow testing.
+- Consolidate duplicate permission files after team integration.
