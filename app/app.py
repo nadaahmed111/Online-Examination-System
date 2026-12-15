@@ -399,8 +399,8 @@ def create_exam():
     duration = data.get("duration_minutes")
     required_questions = data.get("required_questions")
 
-    if type(required_questions) is not int or not 1 <= required_questions <= 2147483647:
-        return jsonify({"error": "Invalid required question count"}), 400
+    if type(required_questions) is not int or not 1 <= required_questions <= 200:
+        return jsonify({"error": "Question count must be between 1 and 200"}), 400
 
     if not isinstance(title, str) or not title.strip():
         return jsonify({"error": "Title is required"}), 400
