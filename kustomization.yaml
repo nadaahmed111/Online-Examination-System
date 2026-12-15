@@ -9,6 +9,9 @@ resources:
   - k8s/db-service.yaml
   - k8s/db-statefulset.yaml
   - k8s/network-policy.yaml
+  - k8s/app-deployment.yaml
+  - k8s/app-service.yaml
+  - k8s/app-configmap.yaml
 
 generatorOptions:
   disableNameSuffixHash: true
