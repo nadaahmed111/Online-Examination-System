@@ -1,0 +1,37 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../k8s
+  - local-storage.yaml
+
+patches:
+  - target:
+      kind: StatefulSet
+      name: examrush-db
+    patch: |-
+      apiVersion: apps/v1
+      kind: StatefulSet
+      metadata:
+        name: examrush-db
+      spec:
+        template:
+          spec:
+            nodeSelector:
+              workload: database
+  - target:
+      kind: PersistentVolumeClaim
+      name: examrush-db-data
+    patch: |-
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: examrush-db-data
+      spec:
+        storageClassName: examrush-db-local
+        selector:
+          matchLabels:
+            app.kubernetes.io/name: examrush-db
+        resources:
+          requests:
+            storage: 2Gi
