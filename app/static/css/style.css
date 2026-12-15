@@ -691,3 +691,456 @@ button {
         white-space: nowrap;
     }
 }
+
+
+
+/* Logout button */
+
+#logoutButton {
+    width: 100%;
+    background: transparent;
+    border: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+#logoutButton:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#logoutMessage {
+    color: #ef4444;
+    font-size: 13px;
+    padding: 8px;
+}
+
+/* Login role selection */
+
+#role {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    background: white;
+    font: inherit;
+}
+
+#loginMessage {
+    font-size: 14px;
+    margin-top: 12px;
+}
+
+
+/* =========================
+   Instructor Exam Management
+========================= */
+
+[hidden] {
+    display: none !important;
+}
+
+.management-section {
+    margin-top: 25px;
+}
+
+.management-heading {
+    margin-top: 25px;
+    margin-bottom: 15px;
+    color: var(--navy);
+}
+
+.management-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.management-form .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.management-form label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.management-form input,
+.management-form select,
+.management-form textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background-color: var(--white);
+    color: var(--text);
+    font-size: 14px;
+}
+
+.management-form textarea {
+    resize: vertical;
+}
+
+.management-form input:focus,
+.management-form select:focus,
+.management-form textarea:focus {
+    outline: 2px solid #bfdbfe;
+    border-color: var(--primary);
+}
+
+.management-form > .btn {
+    align-self: flex-start;
+}
+
+.btn-secondary {
+    background-color: #e2e8f0;
+    color: var(--navy);
+}
+
+.btn-secondary:hover {
+    background-color: #cbd5e1;
+}
+
+.btn-success {
+    background-color: var(--success);
+    color: var(--white);
+}
+
+.btn-success:hover {
+    background-color: #15803d;
+}
+
+.btn-danger {
+    background-color: var(--danger);
+    color: var(--white);
+}
+
+.btn-danger:hover {
+    background-color: #b91c1c;
+}
+
+.btn-small {
+    padding: 7px 12px;
+    font-size: 13px;
+}
+
+.status-closed {
+    background-color: #e2e8f0;
+    color: #475569;
+}
+
+.action-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 15px;
+    margin-bottom: 15px;
+}
+
+.question-card {
+    padding: 20px;
+    margin-bottom: 15px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background-color: #f8fafc;
+    overflow-wrap: anywhere;
+}
+
+.question-card h4 {
+    color: var(--navy);
+    margin-bottom: 12px;
+}
+
+.question-option {
+    padding: 9px 12px;
+    margin-bottom: 7px;
+    background-color: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+.correct-option {
+    background-color: #dcfce7;
+    border-color: #86efac;
+    color: #166534;
+    font-weight: 600;
+}
+
+.question-meta {
+    color: var(--text-muted);
+    font-size: 13px;
+    margin-top: 12px;
+}
+
+.message-success {
+    color: var(--success);
+}
+
+.message-error {
+    color: var(--danger);
+}
+
+#dashboardMessage,
+#createExamMessage,
+#examManagementMessage,
+#questionFormMessage {
+    font-size: 14px;
+    margin-bottom: 12px;
+}
+
+@media (max-width: 600px) {
+
+    .action-group {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .management-form > .btn {
+        width: 100%;
+    }
+
+    .question-card {
+        padding: 15px;
+    }
+
+}
+
+
+/* ========================================
+   Student Examination Interface
+   ======================================== */
+
+[hidden] {
+    display: none !important;
+}
+
+#available-exams,
+#studentExamPanel,
+#studentResultPanel,
+#student-results,
+#exam-history {
+    margin-bottom: 24px;
+}
+
+.student-question-card {
+    border: 1px solid #dce1e7;
+    border-radius: 10px;
+    padding: 20px;
+    margin: 24px 0;
+    min-width: 0;
+}
+
+.student-question-card legend {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.6;
+    padding: 0 8px;
+}
+
+.student-answer-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 15px;
+    margin: 10px 0;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.student-answer-option:hover {
+    background-color: rgba(59, 130, 246, 0.08);
+}
+
+.student-answer-option:has(input:checked) {
+    border-color: #2563eb;
+    background-color: rgba(59, 130, 246, 0.12);
+}
+
+.student-answer-option input[type="radio"] {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+    accent-color: #2563eb;
+}
+
+#examCountdown {
+    font-size: 24px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #2563eb;
+}
+
+#examCountdown.timer-warning {
+    color: #dc2626;
+}
+
+#studentExamMessage {
+    color: #dc2626;
+    margin: 12px 0;
+}
+
+#submitExamButton {
+    margin-top: 15px;
+}
+
+#studentResultMessage {
+    margin: 16px 0;
+}
+
+#studentDashboardMessage {
+    margin: 12px 0;
+}
+
+#studentHistoryBody td {
+    text-transform: none;
+}
+
+@media (max-width: 768px) {
+
+    .student-question-card {
+        padding: 12px;
+    }
+
+    .student-answer-option {
+        padding: 10px;
+    }
+
+    #examCountdown {
+        font-size: 20px;
+    }
+}
+
+/* ========================================
+   Dashboard Sidebar Navigation
+   ======================================== */
+
+html {
+    scroll-behavior: smooth;
+}
+
+.sidebar-nav a.nav-link {
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.sidebar-nav .nav-link.disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+#available-exams,
+#student-results,
+#exam-history,
+#recentExamsBody,
+#createExamSection,
+#examManagementSection {
+    scroll-margin-top: 90px;
+}
+
+/* ========================================
+   Instructor Reports
+======================================== */
+
+.report-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin: 20px 0;
+}
+
+.report-controls select {
+    min-width: 240px;
+    padding: 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    background: #ffffff;
+    font-size: 14px;
+}
+
+.report-controls select:focus {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+
+.report-answer-card {
+    padding: 20px;
+    margin-bottom: 16px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #f9fafb;
+}
+
+.report-answer-card h4 {
+    margin-bottom: 15px;
+}
+
+.report-answer-card p {
+    margin: 8px 0;
+    line-height: 1.6;
+}
+
+.report-correct {
+    color: #15803d;
+    font-weight: 600;
+}
+
+.report-incorrect {
+    color: #dc2626;
+    font-weight: 600;
+}
+
+#submissionSummary {
+    padding: 16px;
+    margin: 15px 0;
+    background: #f3f4f6;
+    border-radius: 8px;
+}
+
+#submissionSummary p {
+    margin: 8px 0;
+}
+
+#gradesMessage,
+#analyticsMessage,
+#submissionDetailsMessage {
+    margin: 15px 0;
+    font-size: 14px;
+}
+
+#questionPerformanceBody td,
+#topicPerformanceBody td,
+#gradesTableBody td {
+    vertical-align: middle;
+}
+
+#instructor-grades,
+#instructor-analytics,
+#submissionDetailsSection {
+    scroll-margin-top: 90px;
+}
+
+@media (max-width: 768px) {
+
+    .report-controls {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .report-controls select {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .report-answer-card {
+        padding: 15px;
+    }
+}

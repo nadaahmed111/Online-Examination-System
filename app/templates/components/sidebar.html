@@ -12,43 +12,53 @@
 
         {% if role == "instructor" %}
 
-            <a href="/instructor" class="nav-link active">
+            <a href="/portal/instructor"
+               class="nav-link active">
                 Dashboard
             </a>
 
-            <span class="nav-link disabled">
+            <a href="/portal/instructor#createExamSection"
+               class="nav-link"
+               id="navCreateExam">
                 Create Exam
-            </span>
+            </a>
 
-            <span class="nav-link disabled">
+            <a href="/portal/instructor#recentExamsBody"
+               class="nav-link">
                 Manage Exams
-            </span>
+            </a>
 
-            <span class="nav-link disabled">
+            <a href="/portal/instructor#instructor-grades"
+               class="nav-link">
                 Student Grades
-            </span>
+            </a>
 
-            <span class="nav-link disabled">
+            <a href="/portal/instructor#instructor-analytics"
+               class="nav-link">
                 Analytics
-            </span>
+            </a>
 
         {% elif role == "student" %}
 
-            <a href="/student" class="nav-link active">
+            <a href="/portal/student"
+               class="nav-link active">
                 Dashboard
             </a>
 
-            <span class="nav-link disabled">
+            <a href="/portal/student#available-exams"
+               class="nav-link">
                 Available Exams
-            </span>
+            </a>
 
-            <span class="nav-link disabled">
+            <a href="/portal/student#student-results"
+               class="nav-link">
                 My Results
-            </span>
+            </a>
 
-            <span class="nav-link disabled">
+            <a href="/portal/student#exam-history"
+               class="nav-link">
                 Exam History
-            </span>
+            </a>
 
         {% endif %}
 
@@ -56,9 +66,16 @@
 
     <div class="sidebar-footer">
 
-        <span class="nav-link disabled">
+        <button type="button"
+                id="logoutButton"
+                class="nav-link">
             Log Out
-        </span>
+        </button>
+
+        <p id="logoutMessage"
+           role="alert"
+           hidden>
+        </p>
 
     </div>
 

@@ -1,3 +1,6 @@
 Flask
 psycopg[binary]
 gunicorn
+Flask-WTF
+
+google-genai

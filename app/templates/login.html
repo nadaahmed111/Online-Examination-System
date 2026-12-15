@@ -6,48 +6,27 @@
 
 <div class="login-page">
 
-    <!-- Branding Section -->
+    <section class="login-container">
 
-    <section class="login-branding">
+        <div class="login-card">
 
-        <div class="brand">
-            Exam<span>Rush</span>
-        </div>
-
-        <h1>Your gateway to smarter examinations.</h1>
-
-        <p>
-            A modern university examination
-            and results platform.
-        </p>
-
-        <ul class="feature-list">
-            <li>Online examinations</li>
-            <li>Automated grading</li>
-            <li>Performance analytics</li>
-        </ul>
-
-    </section>
-
-    <!-- Login Form Section -->
-
-    <section class="login-section">
-
-        <div class="login-container">
-
-            <h1>Welcome back</h1>
+            <h1>ExamRush</h1>
 
             <p class="text-muted">
-                Sign in to your ExamRush account.
+                University Examination Portal
             </p>
 
-            <form id="loginForm" method="POST">
+            <h2>Welcome Back</h2>
+
+            <p class="text-muted">
+                Sign in to access your account.
+            </p>
+
+            <form id="loginForm" method="post">
 
                 <div class="form-group">
 
-                    <label for="email">
-                        Email address
-                    </label>
+                    <label for="email">Email</label>
 
                     <input type="email"
                            id="email"
@@ -60,9 +39,7 @@
 
                 <div class="form-group">
 
-                    <label for="password">
-                        Password
-                    </label>
+                    <label for="password">Password</label>
 
                     <input type="password"
                            id="password"
@@ -73,14 +50,33 @@
 
                 </div>
 
+                <div class="form-group">
+
+                    <label for="role">Sign in as</label>
+
+                    <select id="role" name="role" required>
+
+                        <option value="">Select your role</option>
+
+                        <option value="student">Student</option>
+
+                        <option value="instructor">Instructor</option>
+
+                    </select>
+
+                </div>
+
                 <button type="submit"
+                        id="loginButton"
                         class="btn btn-primary login-btn"
                         disabled>
                     Sign In
                 </button>
 
-                <p class="text-muted">
-                    Login integration coming soon.
+                <p id="loginMessage"
+                   role="alert"
+                   aria-live="polite"
+                   hidden>
                 </p>
 
             </form>
