@@ -1213,3 +1213,119 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
 });
+/* Login Password Visibility */
+
+document.addEventListener("DOMContentLoaded", () => {
+    const passwordInput = document.getElementById("password");
+    const togglePassword = document.getElementById("togglePassword");
+
+    if (!passwordInput || !togglePassword) {
+        return;
+    }
+
+    togglePassword.addEventListener("click", () => {
+        const isHidden = passwordInput.type === "password";
+
+        passwordInput.type = isHidden ? "text" : "password";
+
+        togglePassword.textContent = isHidden ? "Hide" : "Show";
+
+        togglePassword.setAttribute(
+            "aria-label",
+            isHidden ? "Hide password" : "Show password"
+        );
+
+        togglePassword.setAttribute(
+            "aria-pressed",
+            String(isHidden)
+        );
+    });
+});
+
+// ========================================
+// OES Active Sidebar Navigation
+// ========================================
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    const navLinks = document.querySelectorAll(
+        ".oes-sidebar .sidebar-nav a.nav-link"
+    );
+
+    if (!navLinks.length) return;
+
+    function setActiveLink(selectedLink) {
+
+        navLinks.forEach(link => {
+
+            link.classList.remove("active");
+            link.removeAttribute("aria-current");
+
+        });
+
+        if (selectedLink) {
+
+            selectedLink.classList.add("active");
+            selectedLink.setAttribute(
+                "aria-current",
+                "location"
+            );
+
+        }
+    }
+
+    function updateActiveNavigation() {
+
+        const currentHash = window.location.hash;
+
+        const matchingLink = Array.from(navLinks).find(link => {
+
+            const linkURL = new URL(
+                link.href,
+                window.location.origin
+            );
+
+            return (
+                linkURL.pathname === window.location.pathname &&
+                linkURL.hash === currentHash
+            );
+
+        });
+
+        setActiveLink(matchingLink || navLinks[0]);
+    }
+
+    navLinks.forEach(link => {
+
+        link.addEventListener("click", event => {
+
+            if (
+                link.classList.contains("disabled") ||
+                link.getAttribute("aria-disabled") === "true"
+            ) {
+                return;
+            }
+
+            if (link.id === "navCreateExam") {
+
+                const section = document.getElementById(
+                    "createExamSection"
+                );
+
+                if (!section || section.hidden) return;
+            }
+
+            setActiveLink(link);
+
+        });
+
+    });
+
+    window.addEventListener(
+        "hashchange",
+        updateActiveNavigation
+    );
+
+    updateActiveNavigation();
+
+});

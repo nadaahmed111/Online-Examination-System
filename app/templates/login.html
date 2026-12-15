@@ -1,39 +1,107 @@
+
 {% extends "base.html" %}
 
-{% block title %}Login | ExamRush{% endblock %}
+{% block title %}Sign In | Online Examination System{% endblock %}
 
 {% block body %}
 
-<div class="login-page">
+<main class="oes-login">
 
-    <section class="login-container">
+    <!-- Left Branding Panel -->
 
-        <div class="login-card">
+    <section class="oes-brand-panel">
 
-            <h1>ExamRush</h1>
+        <div class="oes-wave wave-one"></div>
+        <div class="oes-wave wave-two"></div>
+        <div class="oes-wave wave-three"></div>
 
-            <p class="text-muted">
-                University Examination Portal
+        <div class="oes-brand-content">
+
+            <img
+                src="{{ url_for('static', filename='images/oes-logo.svg') }}"
+                alt="Online Examination System Logo"
+                class="oes-logo"
+            >
+
+            <h1 class="oes-brand-name">OES</h1>
+
+            <h2>Online Examination System</h2>
+
+            <p class="oes-tagline">
+                A Smart, Secure, and Scalable
+                Assessment Platform
             </p>
 
-            <h2>Welcome Back</h2>
+            <div class="oes-features">
 
-            <p class="text-muted">
-                Sign in to access your account.
-            </p>
+                <div class="oes-feature">
+                    <svg viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="1.5">
+                        <rect x="3" y="3" width="18" height="14" rx="2"/>
+                        <path d="M8 21h8M12 17v4"/>
+                        <path d="M7 8h10M7 12h6"/>
+                    </svg>
+                    <span>Create Exams</span>
+                </div>
+
+                <div class="oes-feature">
+                    <svg viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="1.5">
+                        <path d="M3 3v18h18"/>
+                        <rect x="7" y="12" width="3" height="5"/>
+                        <rect x="12" y="8" width="3" height="9"/>
+                        <rect x="17" y="4" width="3" height="13"/>
+                    </svg>
+                    <span>Analyze Results</span>
+                </div>
+
+                <div class="oes-feature">
+                    <svg viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="1.5">
+                        <path d="M12 2l9 4v6c0 5-9 10-9 10S3 17 3 12V6z"/>
+                        <path d="M8 12l3 3 5-6"/>
+                    </svg>
+                    <span>Ensure Integrity</span>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- Right Authentication Panel -->
+
+    <section class="oes-auth-panel">
+
+        <div class="oes-auth-content">
+
+            <header class="oes-auth-heading">
+
+                <span class="oes-eyebrow">ACCOUNT ACCESS</span>
+
+                <h2>Welcome back.</h2>
+
+                <p>
+                    Sign in to access your account.
+                </p>
+
+            </header>
 
             <form id="loginForm" method="post">
 
                 <div class="form-group">
 
-                    <label for="email">Email</label>
+                    <label for="email">Email address</label>
 
-                    <input type="email"
-                           id="email"
-                           name="email"
-                           placeholder="Enter your email"
-                           autocomplete="username"
-                           required>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="Enter your email address"
+                        autocomplete="username"
+                        required
+                    >
 
                 </div>
 
@@ -41,54 +109,71 @@
 
                     <label for="password">Password</label>
 
-                    <input type="password"
-                           id="password"
-                           name="password"
-                           placeholder="Enter your password"
-                           autocomplete="current-password"
-                           required>
+                    <div class="password-wrapper">
+
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="Enter your password"
+                            autocomplete="current-password"
+                            required
+                        >
+
+                        <button
+                            type="button"
+                            id="togglePassword"
+                            class="password-toggle"
+                            aria-label="Show password"
+                            aria-controls="password"
+                            aria-pressed="false"
+                        >
+                            Show
+                        </button>
+
+                    </div>
 
                 </div>
 
-                <div class="form-group">
-
-                    <label for="role">Sign in as</label>
-
-                    <select id="role" name="role" required>
-
-                        <option value="">Select your role</option>
-
-                        <option value="student">Student</option>
-
-                        <option value="instructor">Instructor</option>
-
-                    </select>
-
-                </div>
-
-                <button type="submit"
-                        id="loginButton"
-                        class="btn btn-primary login-btn"
-                        disabled>
+                <button
+                    type="submit"
+                    id="loginButton"
+                    class="oes-signin-btn"
+                    disabled
+                >
                     Sign In
                 </button>
 
-                <p id="loginMessage"
-                   role="alert"
-                   aria-live="polite"
-                   hidden>
-                </p>
+                <p
+                    id="loginMessage"
+                    role="alert"
+                    aria-live="polite"
+                    hidden
+                ></p>
 
             </form>
 
-            <p class="login-footer">
-                ExamRush | University Examination Portal
-            </p>
+            <div class="oes-security">
+
+                <svg viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="1.5">
+                    <rect x="5" y="10" width="14" height="11" rx="2"/>
+                    <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+                </svg>
+
+                <span>Secure and private access</span>
+
+            </div>
 
         </div>
 
+        <footer class="oes-footer">
+            &copy; 2026 Online Examination System.
+            All rights reserved.
+        </footer>
+
     </section>
 
-</div>
+</main>
 
 {% endblock %}
