@@ -59,6 +59,22 @@ The application must enforce ownership and prevent answer-key disclosure to stud
 
 **Existing storage.** Check the target database and backup first. If the column or grants are missing, have the schema owner review and apply database/migrations/003_exam_question_count.sql and reconcile the full runtime grants. Recheck the role afterward. Never delete the PVC to trigger initialization. The older personal Minikube database lacked this column during the last check. Its state says nothing about the live shared schema.
 
+### Local migration and authentication results | 16 December 2026
+
+[PostgreSQL and authentication test output](migration-auth-verification.txt)
+
+The local test used an isolated PostgreSQL 18 container with the earlier schema and synthetic seed data. A separate temporary database copy held the authentication fixtures. The shared cluster was unchanged.
+
+| Check | Observed result |
+|---|---|
+| Migration 003 | The required_questions constraint rejected zero and accepted five in a rolled-back update. After the reviewed grants and migration 004, examrush_user retained SELECT and INSERT on that column. UPDATE remained denied. |
+| Migration 004 | The seed had no submissions, so the test inserted a single timestamp fixture. Using the verified Etc/UTC setting preserved the instant and microseconds as 2026-12-05 16:15:19.404199+00. The restricted role could read it and the default remained CURRENT_TIMESTAMP. |
+| Seed counts after fixture removal | 1,000 students, 1 instructor, 5 exams, 50 questions and 0 submissions. The shared cluster has a second instructor after provisioning. |
+| Four local accounts | The Flask test client in examrush-app:k8s-v3-fixed logged in two students and two instructors using the restricted database role. Each profile and own-role exam list succeeded. The server ignored a conflicting requested role and rejected the opposite role's exam route with HTTP 403. |
+| Rejection and logout | Missing CSRF tokens returned 400, incorrect passwords returned 401 and profiles returned 401 after logout. A duplicate email across both roles returned 401. |
+
+The four application tests used the local hardened image. Browser sessions, shared-cluster authentication, per-exam ownership and duplicate submissions require separate evidence.
+
 ## 4. Demo account provisioning
 
 Use database/scripts/setup_k8s_demo_accounts.py from PR 28 only in the confirmed synthetic examrush_db environment. Before execution, capture counts, relevant role grants and a backup reference. Confirm the two seed student IDs and instructor identities. The approved operator should inject DB_PASSWORD only for the provisioning process from the authorized secret source. Keep TEST_ACCOUNT_PASSWORD separate. Disable tracing, avoid credential output and close the temporary admin connection afterward.
@@ -104,7 +120,7 @@ Capture these results with timestamps. Keep credentials, password hashes, tokens
 - [x] **02 Access** — both replicas returned the expected runtime identity and selected privileges.
 - [x] **03 Ingress** — authorized connections succeeded around two unauthorized timeouts. Pod cleanup confirmed.
 - [x] **04 Accounts** — four identities, hash formats and post-provisioning counts matched.
-- [ ] **05 Functional tests** — collect login and authorization results separately from the database checks.
+- [ ] **05 Shared functional tests** — collect login and authorization results separately from the database checks.
 - [ ] **06 Images** — archive scans for deployed builds and review remaining findings.
 - [ ] **07 Closeout** — confirm temporary admin access ended. Document egress testing separately if performed.
 
