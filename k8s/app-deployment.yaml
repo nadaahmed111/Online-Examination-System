@@ -38,7 +38,7 @@ spec:
 
       containers:
         - name: examrush-app
-          image: examrush-app:k8s-v2
+          image: examrush-app:k8s-v3
           imagePullPolicy: IfNotPresent
 
           ports:
