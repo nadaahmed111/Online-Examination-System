@@ -803,20 +803,78 @@ COOKIE_SECURE=false is only appropriate for local
 HTTP development. Production requires HTTPS and
 secure session cookies.
 
-## 23. Current Milestone Status
+## 23. Final Frontend Verification
 
-The redesigned frontend and updated backend examination
-workflow have been integrated and tested locally.
+### Question Count Validation
 
-Remaining requirements:
+- Minimum required question count: 1.
+- Maximum required question count: 200.
+- Only integer values are accepted.
+- Invalid values are rejected before API submission.
+- Frontend validation aligns with the updated backend
+  validation implemented by Haneen.
 
-- Team review of the integrated branch.
-- Final AI knowledge and provider reliability review.
-- Shared database and deployment verification.
-- Final mobile and cross-browser testing.
-- Full security and deadline enforcement verification.
-- Verification across all cloud deployment models.
-- Pull request approval before merging into main.
+### Examination Timer and Timezone Compatibility
 
-The frontend milestone is ready for team integration
-review, subject to the remaining requirements above.
+- The countdown uses the backend expiration timestamp.
+- Examination start and expiration timestamps include
+  timezone information.
+- JavaScript Date parsing supports ISO 8601 timestamps
+  containing timezone offsets.
+- Migration 004 was implemented and tested by the
+  database developer to make submission timestamps
+  timezone-aware.
+- Integrated timezone verification remains pending
+  deployment of migration 004.
+
+### AI Assistant Error Recovery
+
+The chatbot frontend was improved to handle temporary
+AI provider failures.
+
+Implemented improvements:
+
+- Restore the failed question to the input field.
+- Remove the failed message bubble to prevent duplicates.
+- Display a clear temporary error message.
+- Remove the loading indicator after failure.
+- Re-enable the input field and Send button.
+- Allow retry without refreshing the page.
+
+Runtime verification:
+
+| Test | Result |
+| --- | --- |
+| HTTP 503 error handling | Passed |
+| Friendly error message | Passed |
+| Failed question restoration | Passed |
+| Loading indicator removal | Passed |
+| Send button recovery | Passed |
+| Retry request reaches backend | Passed |
+| Duplicate prevention during failure | Passed |
+| Successful AI response after retry | Pending valid API key |
+
+The local Gemini API key was unavailable during the
+final recovery test. Successful provider recovery
+requires valid credentials.
+
+## 24. Final Frontend Handover
+
+The frontend implementation and requested improvements
+are ready for team integration review.
+
+Remaining team-level verification:
+
+- Apply migration 004 after confirming the historical
+  database timezone.
+- Verify timezone consistency in the integrated deployment.
+- Complete live Gemini recovery testing.
+- Verify frontend behavior on the final HTTPS deployment.
+- Complete deployment and security validation.
+- Obtain pull request approval before merging into main.
+
+Mobile responsiveness testing is outside the agreed
+scope of this frontend milestone.
+
+No shared database or Kubernetes configuration changes
+were made as part of the final frontend improvements.
