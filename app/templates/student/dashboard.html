@@ -1,7 +1,8 @@
+
 {% extends "dashboard_layout.html" %}
 
 {% block title %}
-Student Dashboard | ExamRush
+Student Dashboard | Online Examination System
 {% endblock %}
 
 {% set role = "student" %}
@@ -10,113 +11,321 @@ Student Dashboard | ExamRush
 
 {% block content %}
 
-<!-- Welcome Section -->
-
 <section class="welcome-section">
-
     <h1>Welcome back, {{ username }}!</h1>
-
     <p class="text-muted">
-        Access your examinations and track
-        your academic performance.
+        Access your examinations, track your results
+        and monitor your academic performance.
     </p>
+</section>
+
+<section class="stats-grid">
+
+    <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
+            <p>Available Exams</p>
+
+            <span class="oes-stat-icon tone-indigo">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>
+                </svg>
+            </span>
+
+        </div>
+
+        <h2 id="studentAvailableExams">—</h2>
+
+    </div>
+
+    <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
+            <p>Completed Exams</p>
+
+            <span class="oes-stat-icon tone-blue">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>
+                </svg>
+            </span>
+
+        </div>
+
+        <h2 id="studentCompletedExams">—</h2>
+
+    </div>
+
+    <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
+            <p>Average Score</p>
+
+            <span class="oes-stat-icon tone-amber">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <path d="M3 3v18h18M8 17v-5M13 17V8M18 17V4"/>
+                </svg>
+            </span>
+
+        </div>
+
+        <h2 id="studentAverageScore">—</h2>
+
+    </div>
+
+    <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
+            <p>Passed Exams</p>
+
+            <span class="oes-stat-icon tone-green">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <circle cx="12" cy="9" r="6"/><path d="M8 14l-2 7 6-3 6 3-2-7"/>
+                </svg>
+            </span>
+
+        </div>
+
+        <h2 id="studentPassedExams">—</h2>
+
+    </div>
 
 </section>
 
-<!-- Statistics Cards -->
+<p id="studentDashboardMessage"
+   class="text-muted"
+   role="status">
+    Loading dashboard data...
+</p>
 
-<section class="stats-grid student-stats">
+<!-- Available Exams -->
 
-    <div class="card stat-card">
-        <p>Available Exams</p>
-        <h2>{{ available_count | default(3) }}</h2>
-    </div>
-
-    <div class="card stat-card">
-        <p>Completed Exams</p>
-        <h2>{{ completed_count | default(2) }}</h2>
-    </div>
-
-    <div class="card stat-card">
-        <p>Average Grade</p>
-        <h2>{{ average_grade | default(85) }}%</h2>
-    </div>
-
-</section>
-
-<!-- Available Exams Section -->
-
-<section class="available-exams">
+<section class="card" id="available-exams">
 
     <div class="section-header">
         <h2>Available Exams</h2>
     </div>
 
-    <!-- Temporary Sample Data -->
+    <div class="table-container">
+        <table class="data-table">
 
-    {% set sample_exams = [
-        {
-            "title": "Cloud Computing",
-            "course_code": "CET322",
-            "duration": 60,
-            "questions": 20
-        },
-        {
-            "title": "Machine Learning",
-            "course_code": "CET351",
-            "duration": 45,
-            "questions": 15
-        },
-        {
-            "title": "Cyber Security",
-            "course_code": "CET231",
-            "duration": 30,
-            "questions": 15
-        }
-    ] %}
+            <thead>
+                <tr>
+                    <th>Exam Name</th>
+                    <th>Instructor</th>
+                    <th>Duration</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
 
-    <div class="exam-grid">
+            <tbody id="studentExamsBody"></tbody>
 
-        {% for exam in available_exams | default(sample_exams) %}
+        </table>
+    </div>
 
-        <article class="card exam-card">
+</section>
 
-            <p class="course-code">
-                {{ exam.course_code }}
-            </p>
+<!-- Active Examination -->
 
-            <h3>{{ exam.title }}</h3>
+<section class="card" id="studentExamPanel" hidden>
 
-            <div class="exam-details">
+    <div class="section-header">
+        <h2 id="activeExamTitle">Examination</h2>
+        <strong id="examCountdown">00:00</strong>
+    </div>
 
-                <p>
-                    Duration: {{ exam.duration }} minutes
-                </p>
+    <p id="examInstructions" class="text-muted">
+        Select one answer for each question.
+        Submit your answers before the time expires.
+    </p>
 
-                <p>
-                    Questions: {{ exam.questions }}
-                </p>
+    <p id="studentExamMessage" role="status"></p>
 
-            </div>
+    <form id="studentExamForm">
 
-            <button class="btn btn-primary exam-btn"
-                    type="button"
-                    disabled>
-                Start Exam
-            </button>
+        <div id="studentQuestionsContainer"></div>
 
-        </article>
+        <button class="btn btn-primary"
+                id="submitExamButton"
+                type="submit">
+            Submit Exam
+        </button>
 
-        {% else %}
+    </form>
 
-        <p class="text-muted">
-            No examinations are currently available.
-        </p>
+</section>
 
-        {% endfor %}
+<!-- Examination Result -->
+
+<section class="card" id="studentResultPanel" hidden>
+
+    <h2>Examination Result</h2>
+
+    <p id="studentResultMessage"></p>
+
+    <div class="stats-grid">
+
+        <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
+            <p>Score</p>
+
+            <span class="oes-stat-icon tone-indigo">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <circle cx="12" cy="9" r="6"/><path d="M8 14l-2 7 6-3 6 3-2-7"/>
+                </svg>
+            </span>
+
+        </div>
+
+        <h2 id="examResultScore">—</h2>
+
+    </div>
+
+        <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
+            <p>Percentage</p>
+
+            <span class="oes-stat-icon tone-blue">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <path d="M3 3v18h18M8 17v-5M13 17V8M18 17V4"/>
+                </svg>
+            </span>
+
+        </div>
+
+        <h2 id="examResultPercentage">—</h2>
+
+    </div>
+
+        <div class="card stat-card oes-stat-card">
+
+        <div class="oes-stat-header">
+
+            <p>Result</p>
+
+            <span class="oes-stat-icon tone-green">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>
+                </svg>
+            </span>
+
+        </div>
+
+        <h2 id="examResultStatus">—</h2>
+
+    </div>
 
     </div>
 
 </section>
+
+<!-- Previous Results -->
+
+<section class="card" id="student-results">
+
+    <div class="section-header">
+        <h2>My Results</h2>
+    </div>
+
+    <div class="table-container">
+        <table class="data-table">
+
+            <thead>
+                <tr>
+                    <th>Exam</th>
+                    <th>Score</th>
+                    <th>Percentage</th>
+                    <th>Result</th>
+                    <th>Submitted At</th>
+                </tr>
+            </thead>
+
+            <tbody id="studentResultsBody"></tbody>
+
+        </table>
+    </div>
+
+</section>
+
+<!-- Examination History -->
+
+<section class="card" id="exam-history">
+
+    <div class="section-header">
+        <h2>Exam History</h2>
+    </div>
+
+    <div class="table-container">
+        <table class="data-table">
+
+            <thead>
+                <tr>
+                    <th>Exam</th>
+                    <th>Status</th>
+                    <th>Score</th>
+                    <th>Started At</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody id="studentHistoryBody"></tbody>
+
+        </table>
+    </div>
+
+</section>
+
+<script defer
+        src="{{ url_for('static', filename='js/student.js') }}">
+</script>
 
 {% endblock %}
