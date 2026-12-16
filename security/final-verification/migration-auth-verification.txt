@@ -1,0 +1,50 @@
+BEGIN
+DO
+NOTICE:  zero rejected
+UPDATE 5
+ROLLBACK
+INSERT 0 1
+ submission_id |        submitted_at        |          pg_typeof          | has_column_privilege
+---------------+----------------------------+-----------------------------+----------------------
+          -999 | 2026-12-05 16:15:19.404199 | timestamp without time zone | t
+(1 row)
+
+BEGIN
+ set_config
+------------
+ Etc/UTC
+(1 row)
+
+ALTER TABLE
+ALTER TABLE
+COMMIT
+SET
+ submission_id |         submitted_at          |        pg_typeof         | preserved
+---------------+-------------------------------+--------------------------+-----------
+          -999 | 2026-12-05 16:15:19.404199+00 | timestamp with time zone | t
+(1 row)
+
+  column_default
+-------------------
+ CURRENT_TIMESTAMP
+(1 row)
+
+ has_column_privilege | has_column_privilege | has_column_privilege
+----------------------+----------------------+----------------------
+ t                    | t                    | f
+(1 row)
+
+RESET
+DELETE 1
+ students | instructors | exams | questions | submissions
+----------+-------------+-------+-----------+-------------
+     1000 |           1 |     5 |        50 |           0
+(1 row)
+
+CREATE ROLE
+Test accounts created successfully.
+student 1 PASS: CSRF, wrong password, automatic role despite opposite role, profile, own and restricted routes, logout
+student 2 PASS: CSRF, wrong password, automatic role despite opposite role, profile, own and restricted routes, logout
+instructor 1 PASS: CSRF, wrong password, automatic role despite opposite role, profile, own and restricted routes, logout
+instructor 2 PASS: CSRF, wrong password, automatic role despite opposite role, profile, own and restricted routes, logout
+PASS: ambiguous identity rejected
