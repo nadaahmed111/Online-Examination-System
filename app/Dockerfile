@@ -12,6 +12,7 @@ RUN python -m pip install --no-cache-dir --upgrade pip==26.3 \
     && python -m pip install --no-cache-dir -r requirements.txt
 
 COPY . .
+RUN python -m pip check && python -m pip uninstall -y pip
 
 EXPOSE 8080
 
